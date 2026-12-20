@@ -1,78 +1,212 @@
 {
   "language": "java",
-  "styleStandard": "Effective Java (Joshua Bloch), modern Java 17/21, Streams, Optional, try-with-resources, records, equals/hashCode contract",
-  "guidelineSummary": "Хороший стиль у сучасній Java (17/21) спирається на Effective Java: незмінні об'єкти (record, List.of), порівняння об'єктів через equals (а не ==), закриття ресурсів через try-with-resources, чисті Stream API та акуратна робота з Optional.",
+  "styleStandard": "Effective Java (Joshua Bloch), Think Java, University of Helsinki Java MOOC, Dev.java (Java 17/21), records, Streams, Optional, try-with-resources, equals/hashCode contract",
+  "guidelineSummary": "Розширений курс сучасної Java (17/21) на основі Effective Java, Think Java, курсу Університету Гельсінкі та Dev.java: система типів і кеш обгорток, рядки, контракт equals/hashCode, records і sealed класи, Generics (PECS), колекції, Streams, Optional, винятки й багатопотоковість.",
   "topics": [
     {
-      "id": "java-equals-strings",
-      "title": "Порівняння об'єктів, String Pool та StringBuilder",
-      "summary": "Оператор == порівнює посилання, а не вміст об'єктів. Для рядків та об'єктів використовуйте Objects.equals(a, b) і не забувайте дотримуватися контракту між equals() та hashCode().",
-      "badCode": "if (input == \"admin\") {\n    String res = \"\";\n    for (String s : parts) res += s;\n}",
-      "goodCode": "if (\"admin\".equals(input)) {\n    String res = String.join(\"\", parts);\n}",
+      "id": "java-01-jvm-primitives-boxing",
+      "title": "1. Примітиви, обгортки (Autoboxing) та пастка кешу Integer",
+      "summary": "Надавайте перевагу примітивам (int, long, double) замість обгорток (Integer, Long), коли не потрібен null або Generics. Обгортки є об'єктами: порівнювати їх потрібно через Objects.equals(), бо == перевіряє посилання.",
+      "badCode": "Integer a = 200;\nInteger b = 200;\nif (a == b) {\n    System.out.println(\"Equal\");\n}",
+      "goodCode": "int a = 200;\nint b = 200;\nif (a == b) {\n    System.out.println(\"Equal\");\n}",
       "traps": [
-        "Integer кешується в межах -128..127: Integer.valueOf(100) == Integer.valueOf(100) дасть true, а для 200 — false!",
-        "Перевизначення equals() без hashCode() ламає роботу HashMap і HashSet."
+        "JVM кешує Integer у діапазоні -128..127: тому Integer.valueOf(100) == Integer.valueOf(100) дасть true, а для 200 — false!",
+        "Необережний autoboxing у циклі (Long sum = 0L; sum += i;) створює мільйони зайвих об'єктів у купі.",
+        "Розпакування (unboxing) змінної Integer зі значенням null кидає NullPointerException."
       ],
-      "promptNotes": "Reference equality == vs Objects.equals, Integer cache -128..127 trap, equals/hashCode contract in HashMap/HashSet, String immutability and StringBuilder/String.join."
+      "promptNotes": "Java primitives vs boxed wrappers, autoboxing/unboxing performance overhead and NPE on null wrapper, Integer cache -128..127 trap with == vs Objects.equals."
     },
     {
-      "id": "java-streams-optional",
-      "title": "Stream API та правильне використання Optional",
-      "summary": "Streams роблять трансформацію колекцій декларативною, але стрім можна спожити лише один раз. Optional призначений для повернення з методів, а не як поле класу чи параметр.",
-      "badCode": "Optional<User> opt = findUser(id);\nif (opt.isPresent()) {\n    return opt.get().getName();\n}\nreturn \"Guest\";",
-      "goodCode": "return findUser(id)\n    .map(User::name)\n    .orElse(\"Guest\");",
+      "id": "java-02-strings-builder",
+      "title": "2. Незмінність String, String Pool та StringBuilder",
+      "summary": "Об'єкти String незмінні (immutable), а літерали зберігаються у String Pool. Порівнюйте рядки через equals() (виклик на літералі захищає від NPE), а для склеювання в циклах використовуйте StringBuilder або String.join().",
+      "badCode": "if (role == \"ADMIN\") {\n    String out = \"\";\n    for (String s : items) out += s + \",\";\n}",
+      "goodCode": "if (\"ADMIN\".equals(role)) {\n    String out = String.join(\",\", items);\n}",
       "traps": [
-        "orElse(expensiveCall()) завжди обчислює аргумент навіть коли значення є; використовуйте orElseGet(() -> expensiveCall()).",
-        "Не змінюйте зовнішні колекції всередині stream.forEach() — використовуйте .toList() або Collectors."
+        "new String(\"abc\") примусово створює новий об'єкт поза пулом — ніколи не створюйте рядки через new String(literal).",
+        "Оператор + у циклі створює новий StringBuilder і новий String на кожній ітерації (O(N²)).",
+        "Для багаторядкових рядків у Java 15+ використовуйте Text Blocks (\"\"\"...\"\"\")."
       ],
-      "promptNotes": "Java Stream API single-use, lazy intermediate vs terminal operations, Optional.map/orElse vs orElseGet lazy evaluation, avoiding Optional.get() without check or Optional as method parameter."
+      "promptNotes": "Java String immutability, String Pool, == vs Objects.equals / literal.equals(var) NPE safety, StringBuilder/String.join over += in loops, Java 15+ text blocks."
     },
     {
-      "id": "java-resources-exceptions",
-      "title": "try-with-resources та робота з винятками",
-      "summary": "Усі класи, що реалізують AutoCloseable, відкривайте через try-with-resources. Ніколи не ковтайте винятки порожнім блоком catch і не ловіть загальний Exception без потреби.",
+      "id": "java-03-encapsulation-immutability",
+      "title": "3. Інкапсуляція, final, захисне копіювання та незмінність",
+      "summary": "Поля класу мають бути private (і по можливості final). Якщо клас приймає або повертає змінюваний об'єкт (масив, Date, ArrayList), робіть захисне копіювання або повертайте незмінну обгортку (List.copyOf).",
+      "badCode": "public class Team {\n    private List<String> members;\n    public Team(List<String> members) { this.members = members; }\n    public List<String> getMembers() { return members; }\n}",
+      "goodCode": "public final class Team {\n    private final List<String> members;\n    public Team(List<String> members) { this.members = List.copyOf(members); }\n    public List<String> getMembers() { return members; }\n}",
+      "traps": [
+        "Ключове слово final для посилання (final List<String> list) забороняє перепризначити змінну, але НЕ забороняє викликати list.add(...)!",
+        "Повернення внутрішнього змінюваного списку напряму дозволяє зовнішньому коду зламати інваріанти класу.",
+        "У Java 17+ для незмінних класів даних замість десятків рядків шаблонного коду використовуйте record."
+      ],
+      "promptNotes": "Effective Java encapsulation, minimize mutability, final reference does not make object immutable, defensive copying (List.copyOf), private fields."
+    },
+    {
+      "id": "java-04-equals-hashcode-contract",
+      "title": "4. Контракт equals(), hashCode() та toString()",
+      "summary": "Якщо ви перевизначаєте equals(), ОБОВ'ЯЗКОВО перевизначте hashCode() за тими самими незмінними полями (зручно через Objects.hash). Рівні за equals() об'єкти мусять мати однаковий hashCode(), інакше HashMap і HashSet працюватимуть некоректно.",
+      "badCode": "class User {\n    final long id;\n    User(long id) { this.id = id; }\n    @Override public boolean equals(Object o) {\n        return o instanceof User u && id == u.id;\n    }\n}",
+      "goodCode": "class User {\n    final long id;\n    User(long id) { this.id = id; }\n    @Override public boolean equals(Object o) {\n        return o instanceof User u && id == u.id;\n    }\n    @Override public int hashCode() { return Long.hashCode(id); }\n}",
+      "traps": [
+        "Спроба написати public boolean equals(User other) замість equals(Object o) ПЕРЕВАНТАЖУЄ, а не перевизначає метод — завжди ставте @Override!",
+        "Зміна поля, що бере участь у hashCode(), після додавання об'єкта в HashSet робить об'єкт недосяжним для contains() і remove().",
+        "Завжди перевизначайте toString() для зрозумілих логів і дебагу."
+      ],
+      "promptNotes": "Effective Java equals/hashCode contract (reflexive, symmetric, transitive, consistent), overriding equals without hashCode breaks HashMap/HashSet, accidental overloading equals(MyType) caught by @Override, mutable key trap."
+    },
+    {
+      "id": "java-05-inheritance-composition",
+      "title": "5. Успадкування, поліморфізм, @Override та композиція",
+      "summary": "Успадкування створює жорсткий зв'язок між базовим і похідним класами — за Effective Java надавайте перевагу композиції та інтерфейсам. Завжди позначайте перевизначені методи анотацією @Override і не викликайте перевизначувані методи з конструктора.",
+      "badCode": "class Base {\n    Base() { init(); }\n    void init() {}\n}\nclass Child extends Base {\n    private final String tag = \"ready\";\n    void init() { System.out.println(tag.length()); }\n}",
+      "goodCode": "class Child {\n    private final String tag;\n    Child(String tag) { this.tag = Objects.requireNonNull(tag); }\n    void start() { System.out.println(tag.length()); }\n}",
+      "traps": [
+        "Виклик перевизначуваного методу в конструкторі базового класу запускає код похідного класу ДО ініціалізації полів похідного (tag буде null -> NPE)!",
+        "Статичні методи не є поліморфними — вони приховуються, а не перевизначаються.",
+        "Клас може наслідувати один клас і реалізовувати скільки завгодно інтерфейсів (з default-методами у Java 8+)."
+      ],
+      "promptNotes": "Favor composition over inheritance (Effective Java), @Override annotation, calling overridable method from constructor NPE pitfall, static methods are hidden not overridden, abstract class vs interface."
+    },
+    {
+      "id": "java-06-modern-records-sealed-switch",
+      "title": "6. Сучасна Java 17/21: record, sealed класи та pattern matching",
+      "summary": "record описує незмінний носій даних в один рядок (автоматично генерує final поля, конструктор, аксесори, equals, hashCode, toString). Поєднання sealed interface + record + switch-виразів дає вичерпну перевірку всіх варіантів компілятором.",
+      "badCode": "if (shape instanceof Circle) {\n    Circle c = (Circle) shape;\n    return Math.PI * c.radius() * c.radius();\n}",
+      "goodCode": "return switch (shape) {\n    case Circle(double r) -> Math.PI * r * r;\n    case Rect(double w, double h) -> w * h;\n};",
+      "traps": [
+        "У record можна додати валідацію аргументів у компактному конструкторі (public Point { if (x < 0) throw ...; }) без повторення списку параметрів.",
+        "record неявно final і не може наслідувати інші класи (але може реалізовувати інтерфейси).",
+        "switch-вирази зі стрілкою (->) не мають провалювання (fall-through) і не потребують break."
+      ],
+      "promptNotes": "Java 17/21 modern features: record (compact constructor validation, implicitly final), sealed classes/interfaces with permits, switch expressions (-> no fall-through), pattern matching for instanceof and switch."
+    },
+    {
+      "id": "java-07-generics-pecs",
+      "title": "7. Generics, стирання типів (Type Erasure) та правило PECS",
+      "summary": "Generics забезпечують типобезпеку на етапі компіляції (у байткоді типи стираються — type erasure). Ніколи не використовуйте сирі типи (List замість List<String>). Для гнучких API дотримуйтесь правила PECS: Producer Extends, Consumer Super.",
+      "badCode": "List raw = new ArrayList();\nraw.add(\"hello\");\nInteger n = (Integer) raw.get(0);",
+      "goodCode": "double sum(List<? extends Number> numbers) {\n    return numbers.stream().mapToDouble(Number::doubleValue).sum();\n}",
+      "traps": [
+        "Generics у Java інваріантні: List<Integer> НЕ є підтипом List<Number>, на відміну від масивів (Integer[] є Object[], що може кинути ArrayStoreException).",
+        "Через type erasure не можна писати new T(), new List<String>[10] або obj instanceof List<String>.",
+        "У List<? extends Number> можна читати Number, але не можна додавати елементи (крім null); у List<? super Integer> можна додавати Integer."
+      ],
+      "promptNotes": "Java Generics, avoid raw types, invariance of List<Integer> vs List<Number>, array covariance ArrayStoreException, type erasure limitations, PECS (Producer Extends Consumer Super)."
+    },
+    {
+      "id": "java-08-collections-framework",
+      "title": "8. Колекції: інтерфейси, незмінні фабрики та ConcurrentModificationException",
+      "summary": "У сигнатурах і змінних використовуйте інтерфейси (List, Set, Map), а не конкретні класи (ArrayList, HashMap). Для видалення елементів за умовою використовуйте removeIf() або Iterator.remove(), але ніколи не list.remove() усередині for-each.",
+      "badCode": "ArrayList<String> names = new ArrayList<>(input);\nfor (String name : names) {\n    if (name.isBlank()) names.remove(name);\n}",
+      "goodCode": "List<String> names = new ArrayList<>(input);\nnames.removeIf(String::isBlank);",
+      "traps": [
+        "Пряме видалення зі списку під час циклу for-each кидає ConcurrentModificationException.",
+        "List.of(...) і Map.of(...) створюють незмінні колекції, які НЕ приймають null і кидають UnsupportedOperationException при спробі змін.",
+        "Arrays.asList(...) повертає список фіксованого розміру: set() працює, а add()/remove() кидають UnsupportedOperationException."
+      ],
+      "promptNotes": "Program to interfaces (List/Set/Map), ConcurrentModificationException in for-each vs removeIf/Iterator.remove, List.of/Map.of unmodifiable and null-hostile, Arrays.asList fixed-size pitfall."
+    },
+    {
+      "id": "java-09-sorting-comparators",
+      "title": "9. Сортування: Comparable, Comparator та посилання на методи (::)",
+      "summary": "Comparable<T> задає природний порядок об'єктів усередині класу, а Comparator — зовнішні й багатокритеріальні правила через Comparator.comparing(...).thenComparing(...). Уникайте віднімання a - b у компараторах через ризик переповнення int.",
+      "badCode": "users.sort((a, b) -> a.age() - b.age());",
+      "goodCode": "users.sort(Comparator.comparingInt(User::age).thenComparing(User::name));",
+      "traps": [
+        "Компаратор (a, b) -> a - b ламається при переповненні (наприклад, Integer.MIN_VALUE - 1 дає додатне число!) — завжди використовуйте Integer.compare(a, b) або Comparator.comparingInt.",
+        "Посилання на методи (User::name, String::isBlank) чистіші за тривіальні лямбди u -> u.name().",
+        "Компаратор має бути узгодженим (транзитивним і антисиметричним), інакше TimSort кине IllegalArgumentException."
+      ],
+      "promptNotes": "Comparable<T> vs Comparator<T>, Comparator.comparingInt/thenComparing/reversed, integer subtraction overflow bug in comparators vs Integer.compare, method references (::)."
+    },
+    {
+      "id": "java-10-exceptions-try-resources",
+      "title": "10. Винятки: Checked vs Unchecked та try-with-resources",
+      "summary": "Checked-винятки (IOException) представляють відновлювані зовнішні збої, а Unchecked (IllegalArgumentException, IllegalStateException) — програмні помилки. Усі ресурси AutoCloseable відкривайте через try-with-resources і ніколи не залишайте порожній catch.",
       "badCode": "BufferedReader br = new BufferedReader(new FileReader(path));\ntry {\n    return br.readLine();\n} catch (Exception e) {\n    return null;\n}",
       "goodCode": "try (var br = Files.newBufferedReader(Path.of(path))) {\n    return br.readLine();\n}",
       "traps": [
-        "Закриття ресурсу у finally може замаскувати первинний виняток; try-with-resources зберігає його через suppressed exceptions.",
-        "У Java 17+ для незмінних контейнерів даних використовуйте record замість шаблонного коду з геттерами."
+        "Закриття ресурсу вручну в finally може затерти первинний виняток із try; try-with-resources зберігає первинний і додає виняток закриття як suppressed.",
+        "Порожній catch або ловіння Throwable/Exception «ковтає» критичні баги (як-от OutOfMemoryError чи NPE).",
+        "Перевіряйте аргументи публічних методів одразу на вході (Objects.requireNonNull, IllegalArgumentException)."
       ],
-      "promptNotes": "try-with-resources with AutoCloseable, suppressed exceptions, checked vs unchecked exceptions, avoiding empty catch blocks, Java records."
+      "promptNotes": "Checked vs unchecked exceptions (RuntimeException), try-with-resources AutoCloseable and suppressed exceptions, never ignore exceptions with empty catch, fail-fast argument validation (Objects.requireNonNull)."
     },
     {
-      "id": "java-collections-generics",
-      "title": "Колекції, ConcurrentModificationException та Generics",
-      "summary": "Програмуйте через інтерфейси (List, Map, Set), а не конкретні реалізації у сигнатурах. Не видаляйте елементи напряму всередині циклу for-each — використовуйте removeIf() або Iterator.remove().",
-      "badCode": "ArrayList<String> list = new ArrayList<>(items);\nfor (String s : list) {\n    if (s.isBlank()) list.remove(s);\n}",
-      "goodCode": "List<String> list = new ArrayList<>(items);\nlist.removeIf(String::isBlank);",
+      "id": "java-11-streams-lambdas",
+      "title": "11. Stream API: лінивість, проміжні та термінальні операції",
+      "summary": "Stream API описує конвеєр обробки даних декларативно: проміжні операції (filter, map, sorted) ліниві й запускаються лише при термінальній операції (toList, collect, count, reduce). Стрім не змінює вихідну колекцію і може бути спожитий лише один раз.",
+      "badCode": "List<String> result = new ArrayList<>();\nusers.stream()\n    .filter(User::active)\n    .forEach(u -> result.add(u.name()));",
+      "goodCode": "List<String> result = users.stream()\n    .filter(User::active)\n    .map(User::name)\n    .toList();",
       "traps": [
-        "Прямий list.remove() усередині for-each кидає ConcurrentModificationException.",
-        "List.of(...) створює незмінний список, що не дозволяє null-елементи й кидає UnsupportedOperationException при add()."
+        "Повторний виклик операції на вже використаному Stream кидає IllegalStateException.",
+        "Зміна зовнішньої колекції всередині stream.forEach() — антипатерн (ламається в parallelStream); використовуйте .toList() або Collectors.",
+        "У Java 16+ stream.toList() повертає НЕЗМІННИЙ список (на відміну від Collectors.toList())."
       ],
-      "promptNotes": "Programming to interfaces (List/Map), ConcurrentModificationException during for-each vs removeIf/Iterator, List.of immutability, PECS (Producer Extends Consumer Super) generics."
+      "promptNotes": "Java Stream API lazy intermediate vs terminal operations, single-use stream IllegalStateException, side-effect-free pipelines (map + toList instead of forEach mutating external list), Stream.toList() unmodifiable vs Collectors.toList()."
+    },
+    {
+      "id": "java-12-optional-idioms",
+      "title": "12. Optional<T>: правильні ідіоми та антипатерни",
+      "summary": "Optional призначений виключно як тип повернення методів, коли відсутність результату є нормальним сценарієм. Замість if (opt.isPresent()) opt.get() будуйте функціональні ланцюжки з map(), flatMap(), orElse() та orElseGet().",
+      "badCode": "Optional<User> user = findUser(id);\nif (user.isPresent()) {\n    return user.get().name();\n}\nreturn loadGuestName();",
+      "goodCode": "return findUser(id)\n    .map(User::name)\n    .orElseGet(this::loadGuestName);",
+      "traps": [
+        "orElse(loadGuestName()) викликає метод ЗАВЖДИ, навіть коли Optional містить значення — для обчислень чи запитів завжди використовуйте лінивий orElseGet(() -> ...).",
+        "Не використовуйте Optional як поле класу, параметр методу або ключ у Map, і ніколи не повертайте null замість Optional.empty().",
+        "Для порожньої колекції повертайте List.of(), а не Optional<List<T>>."
+      ],
+      "promptNotes": "Optional<T> as return type only (not field/parameter), never return null for Optional, orElse eager vs orElseGet lazy evaluation, map/flatMap/orElseThrow instead of isPresent()+get(), empty collection over Optional<List>."
+    },
+    {
+      "id": "java-13-enums-java-time",
+      "title": "13. Потужні enum та сучасний API дати й часу (java.time)",
+      "summary": "enum у Java — повноцінний клас, що може мати final-поля, конструктори й методи (чудово підходить для заміни int-констант і простих стратегій). Для дат і часу використовуйте незмінний java.time (LocalDate, Instant, ZonedDateTime) замість застарілого java.util.Date.",
+      "badCode": "public static final int STATUS_OK = 1;\nDate now = new Date(2026, 12, 20);",
+      "goodCode": "public enum Status { OK, RETRY, FAILED }\nLocalDate today = LocalDate.of(2026, 12, 20);",
+      "traps": [
+        "У старому java.util.Date роки відраховувалися від 1900, а місяці — з 0; java.time.LocalDate.of(2026, 12, 20) зрозумілий, незмінний і потокобезпечний.",
+        "Ніколи не зберігайте enum.ordinal() у базі даних — зміна порядку констант зламає збережені дані (зберігайте name() або власний код).",
+        "Порівняння enum безпечно й швидко виконувати через ==."
+      ],
+      "promptNotes": "Java rich enums with fields/methods replacing int constants, never persist enum.ordinal(), == safe for enums, java.time (LocalDate, LocalDateTime, Instant, Duration) replacing legacy mutable java.util.Date/Calendar."
+    },
+    {
+      "id": "java-14-concurrency-basics",
+      "title": "14. Багатопотоковість: ExecutorService, ConcurrentHashMap та Atomic",
+      "summary": "Не створюйте сирі потоки new Thread() на кожну задачу — використовуйте пули ExecutorService (а в Java 21 для I/O — віртуальні потоки). Для спільного стану обирайте ConcurrentHashMap і AtomicInteger замість ручної синхронізації там, де це можливо.",
+      "badCode": "private volatile int counter = 0;\npublic void inc() {\n    counter++;\n}",
+      "goodCode": "private final AtomicInteger counter = new AtomicInteger(0);\npublic void inc() {\n    counter.incrementAndGet();\n}",
+      "traps": [
+        "volatile гарантує видимість запису між потоками, але НЕ робить операцію counter++ атомарною (read-modify-write — це data race!).",
+        "Не забувайте закривати ExecutorService (у Java 19+ він реалізує AutoCloseable і працює з try-with-resources).",
+        "Не використовуйте звичайний HashMap із кількох потоків при записі — використовуйте ConcurrentHashMap."
+      ],
+      "promptNotes": "Java concurrency: ExecutorService over raw new Thread, volatile visibility vs non-atomic counter++ race condition, AtomicInteger, ConcurrentHashMap vs HashMap, Java 21 virtual threads."
     }
   ],
   "flashcards": [
     {
-      "id": "java-fc-1",
+      "id": "java-fc-01",
       "topic": "Optional",
-      "frontTitle": "У чому різниця між opt.orElse(compute()) та opt.orElseGet(() -> compute())?",
+      "frontTitle": "У чому критична різниця між opt.orElse(compute()) та opt.orElseGet(() -> compute())?",
       "frontCode": "User u = findUser(id).orElse(createDefaultUser());",
-      "backTitle": "Використовуйте orElseGet для лінивого обчислення",
+      "backTitle": "Використовуйте orElseGet для лінивого виклику",
       "backCode": "User u = findUser(id).orElseGet(this::createDefaultUser);",
-      "explanation": "orElse() викликає createDefaultUser() ЗАВЖДИ, навіть якщо Optional не порожній. orElseGet() запускає лямбду лише при порожньому Optional."
+      "explanation": "orElse() викликає createDefaultUser() ЗАВЖДИ, навіть якщо Optional не порожній; orElseGet() запускає лямбду лише при порожньому Optional."
     },
     {
-      "id": "java-fc-2",
+      "id": "java-fc-02",
       "topic": "Рядки",
       "frontTitle": "Чому порівняння рядків через == є багом у Java?",
       "frontCode": "if (userInput == \"YES\") { ... }",
       "backTitle": "Порівнюйте через \"YES\".equals(userInput) або Objects.equals",
       "backCode": "if (\"YES\".equals(userInput)) { ... }",
-      "explanation": "== перевіряє, чи це той самий об'єкт у пам'яті, а виклик equals на літералі додатково захищає від NullPointerException."
+      "explanation": "== перевіряє посилання в пам'яті, а виклик equals на літералі додатково захищає від NullPointerException."
     },
     {
-      "id": "java-fc-3",
+      "id": "java-fc-03",
       "topic": "Колекції",
       "frontTitle": "Що станеться при видаленні елемента в циклі for-each?",
       "frontCode": "for (Integer n : nums) {\n    if (n < 0) nums.remove(n);\n}",
@@ -81,31 +215,202 @@
       "explanation": "removeIf() безпечно видаляє елементи за один прохід без пошкодження ітератора."
     },
     {
-      "id": "java-fc-4",
+      "id": "java-fc-04",
       "topic": "Ресурси",
       "frontTitle": "Як правильно закривати потоки та файли в Java?",
       "frontCode": "Scanner sc = new Scanner(file);\nprocess(sc);\nsc.close();",
       "backTitle": "Використовуйте try-with-resources",
-      "backCode": "try (Scanner sc = new Scanner(file)) {\n    process(sc);\n}",
-      "explanation": "try-with-resources гарантовано викликає close() навіть при винятку та коректно обробляє suppressed exceptions."
+      "backCode": "try (var sc = new Scanner(file)) {\n    process(sc);\n}",
+      "explanation": "try-with-resources гарантовано викликає close() навіть при винятку й зберігає suppressed exceptions."
     },
     {
-      "id": "java-fc-5",
-      "topic": "Типи",
+      "id": "java-fc-05",
+      "topic": "Autoboxing",
       "frontTitle": "Чому Integer a = 200; Integer b = 200; a == b повертає false?",
       "frontCode": "Integer a = 200;\nInteger b = 200;\nSystem.out.println(a == b);",
-      "backTitle": "Кеш Integer працює лише для -128..127; використовуйте equals()",
+      "backTitle": "Кеш Integer працює лише для -128..127; використовуйте Objects.equals() або примітив int",
       "backCode": "System.out.println(Objects.equals(a, b));",
-      "explanation": "Поза діапазоном кешу autoboxing створює різні об'єкти Integer, тому == порівнює різні посилання."
+      "explanation": "Поза діапазоном кешу autoboxing створює різні об'єкти Integer із різними посиланнями."
     },
     {
-      "id": "java-fc-6",
-      "topic": "Моделі даних",
-      "frontTitle": "Як лаконічно описати незмінний DTO в Java 17+?",
-      "frontCode": "public final class Point {\n    private final int x, y;\n    // constructor, getters, equals, hashCode, toString\n}",
+      "id": "java-fc-06",
+      "topic": "Java 17+",
+      "frontTitle": "Як лаконічно описати незмінний DTO в сучасній Java?",
+      "frontCode": "public final class Point {\n    private final int x, y;\n}",
       "backTitle": "Використовуйте record",
       "backCode": "public record Point(int x, int y) {}",
       "explanation": "record автоматично генерує final поля, конструктор, аксесори, equals(), hashCode() та toString()."
+    },
+    {
+      "id": "java-fc-07",
+      "topic": "equals / hashCode",
+      "frontTitle": "Яка помилка прихована в цьому методі equals?",
+      "frontCode": "class Item {\n    public boolean equals(Item other) { ... }\n}",
+      "backTitle": "Це перевантаження, а не перевизначення Object.equals(Object) — ставте @Override",
+      "backCode": "@Override\npublic boolean equals(Object o) {\n    return o instanceof Item other && ...;\n}",
+      "explanation": "Колекції викликають equals(Object), тож версія з параметром Item буде просто ігноруватися."
+    },
+    {
+      "id": "java-fc-08",
+      "topic": "equals / hashCode",
+      "frontTitle": "Що зламається, якщо перевизначити equals(), але забути про hashCode()?",
+      "frontCode": "set.add(new User(1));\nboolean exists = set.contains(new User(1));",
+      "backTitle": "HashSet і HashMap не знайдуть рівний об'єкт (contains поверне false)",
+      "backCode": "@Override\npublic int hashCode() { return Long.hashCode(id); }",
+      "explanation": "За контрактом рівні за equals() об'єкти зобов'язані мати однаковий hashCode()."
+    },
+    {
+      "id": "java-fc-09",
+      "topic": "Багатопотоковість",
+      "frontTitle": "Чи робить volatile інкремент counter++ потокобезпечним?",
+      "frontCode": "private volatile int counter = 0;\ncounter++;",
+      "backTitle": "Ні — counter++ складається з 3 кроків (data race); використовуйте AtomicInteger",
+      "backCode": "private final AtomicInteger counter = new AtomicInteger();\ncounter.incrementAndGet();",
+      "explanation": "volatile забезпечує лише видимість запису між потоками, але не атомарність read-modify-write."
+    },
+    {
+      "id": "java-fc-10",
+      "topic": "Сортування",
+      "frontTitle": "Чому компаратор (a, b) -> a - b небезпечний для int?",
+      "frontCode": "nums.sort((a, b) -> a - b);",
+      "backTitle": "Віднімання може переповнити int — використовуйте Integer::compare",
+      "backCode": "nums.sort(Integer::compare);",
+      "explanation": "При великих від'ємних і додатних числах a - b дає переповнення й неправильний знак результату."
+    },
+    {
+      "id": "java-fc-11",
+      "topic": "Streams",
+      "frontTitle": "Що станеться при повторному використанні змінної Stream?",
+      "frontCode": "var s = list.stream();\nlong c = s.count();\nvar copy = s.toList();",
+      "backTitle": "Кине IllegalStateException: stream has already been operated upon or closed",
+      "backCode": "var copy = list.stream().toList();\nlong c = copy.size();",
+      "explanation": "Кожен Stream можна спожити термінальною операцією лише один раз."
+    },
+    {
+      "id": "java-fc-12",
+      "topic": "Streams",
+      "frontTitle": "Чим відрізняється stream.toList() (Java 16+) від stream.collect(Collectors.toList())?",
+      "frontCode": "List<String> res = items.stream().toList();\nres.add(\"new\");",
+      "backTitle": "stream.toList() повертає НЕЗМІННИЙ список — add() кине UnsupportedOperationException",
+      "backCode": "List<String> res = new ArrayList<>(items.stream().toList());",
+      "explanation": "Якщо список потрібно змінювати далі, створюйте ArrayList або використовуйте Collectors.toCollection(ArrayList::new)."
+    },
+    {
+      "id": "java-fc-13",
+      "topic": "Generics",
+      "frontTitle": "Що означає правило PECS для wildcards у Java Generics?",
+      "frontCode": "void copy(List<? ... T> src, List<? ... T> dst);",
+      "backTitle": "Producer Extends (? extends T — читаємо), Consumer Super (? super T — записуємо)",
+      "backCode": "void copy(List<? extends T> src, List<? super T> dst);",
+      "explanation": "PECS робить узагальнені методи максимально гнучкими для підтипів і супертипів."
+    },
+    {
+      "id": "java-fc-14",
+      "topic": "Колекції",
+      "frontTitle": "Що станеться при List.of(\"a\", null) або add() до результату List.of()?",
+      "frontCode": "List<String> items = List.of(\"a\", null);",
+      "backTitle": "List.of() кидає NullPointerException на null і UnsupportedOperationException на зміни",
+      "backCode": "List<String> items = List.of(\"a\", \"b\");",
+      "explanation": "Фабричні методи List.of / Set.of / Map.of створюють суворо незмінні колекції без підтримки null."
+    },
+    {
+      "id": "java-fc-15",
+      "topic": "Інкапсуляція",
+      "frontTitle": "Чи робить final List<String> tags список незмінним?",
+      "frontCode": "private final List<String> tags = new ArrayList<>();\ntags.add(\"java\");",
+      "backTitle": "Ні — final забороняє лише перепризначення змінної, а не мутацію вмісту",
+      "backCode": "private final List<String> tags = List.of(\"java\");",
+      "explanation": "Для справжньої незмінності даних використовуйте List.of() або List.copyOf()."
+    },
+    {
+      "id": "java-fc-16",
+      "topic": "Рядки",
+      "frontTitle": "Чому не слід писати String s = new String(\"hello\");?",
+      "frontCode": "String s = new String(\"hello\");",
+      "backTitle": "Примусово створює зайвий об'єкт поза String Pool — використовуйте літерал",
+      "backCode": "String s = \"hello\";",
+      "explanation": "Літерал перевикористовується зі String Pool без зайвого навантаження на GC."
+    },
+    {
+      "id": "java-fc-17",
+      "topic": "Успадкування",
+      "frontTitle": "Чому небезпечно викликати не-final метод із конструктора базового класу?",
+      "frontCode": "class Base { Base() { setup(); } void setup() {} }",
+      "backTitle": "Перевизначений метод підкласу виконається ДО ініціалізації полів підкласу (ризик NPE)",
+      "backCode": "class Base { Base() { } }",
+      "explanation": "На момент роботи конструктора Base усі поля похідного класу ще мають нульові значення або null."
+    },
+    {
+      "id": "java-fc-18",
+      "topic": "Generics",
+      "frontTitle": "Чому List<Number> list = new ArrayList<Integer>(); не компілюється?",
+      "frontCode": "List<Number> list = new ArrayList<Integer>();",
+      "backTitle": "Generics у Java інваріантні (на відміну від масивів); для читання пишіть List<? extends Number>",
+      "backCode": "List<? extends Number> list = new ArrayList<Integer>();",
+      "explanation": "Якби це дозволялося, у список цілих можна було б додати Double, порушивши типобезпеку."
+    },
+    {
+      "id": "java-fc-19",
+      "topic": "Enum",
+      "frontTitle": "Чому не варто зберігати enum.ordinal() у базі даних?",
+      "frontCode": "db.saveStatus(order.getStatus().ordinal());",
+      "backTitle": "Перестановка або додавання константи в середину enum тихо зіпсує всі старі записи",
+      "backCode": "db.saveStatus(order.getStatus().name());",
+      "explanation": "Зберігайте name() або явне фіксоване поле code всередині enum."
+    },
+    {
+      "id": "java-fc-20",
+      "topic": "Optional",
+      "frontTitle": "Що повернути з методу пошуку списку елементів, якщо нічого не знайдено?",
+      "frontCode": "Optional<List<Order>> findOrders(long userId);",
+      "backTitle": "Повертайте порожній список List.of(), а не Optional<List<T>> або null",
+      "backCode": "List<Order> findOrders(long userId) { return List.of(); }",
+      "explanation": "Порожня колекція вже коректно виражає відсутність елементів без зайвої обгортки."
+    },
+    {
+      "id": "java-fc-21",
+      "topic": "Streams",
+      "frontTitle": "Чому не варто заповнювати зовнішній ArrayList усередині stream.forEach()?",
+      "frontCode": "List<String> out = new ArrayList<>();\nitems.stream().filter(...).forEach(x -> out.add(x));",
+      "backTitle": "Побічні ефекти ламають функціональний стиль і небезпечні для паралельних стрімів — використовуйте .toList()",
+      "backCode": "List<String> out = items.stream().filter(...).toList();",
+      "explanation": "Термінальні колектори гарантують чистоту й потокобезпеку конвеєра."
+    },
+    {
+      "id": "java-fc-22",
+      "topic": "Час",
+      "frontTitle": "Що використовувати замість застарілого java.util.Date?",
+      "frontCode": "Date deadline = new Date();",
+      "backTitle": "Незмінні класи з пакета java.time: LocalDate, LocalDateTime, Instant",
+      "backCode": "LocalDate deadline = LocalDate.now().plusDays(7);",
+      "explanation": "Класи java.time незмінні, потокобезпечні та мають зрозумілий API."
+    },
+    {
+      "id": "java-fc-23",
+      "topic": "Pattern Matching",
+      "frontTitle": "Як спростити instanceof + ручне приведення типу в Java 16+?",
+      "frontCode": "if (obj instanceof String) {\n    String s = (String) obj;\n    System.out.println(s.length());\n}",
+      "backTitle": "Використовуйте pattern variable в instanceof",
+      "backCode": "if (obj instanceof String s) {\n    System.out.println(s.length());\n}",
+      "explanation": "Скорочує код і виключає помилку з приведенням до неправильного типу."
+    },
+    {
+      "id": "java-fc-24",
+      "topic": "Autoboxing",
+      "frontTitle": "Яка проблема продуктивності прихована в цьому циклі?",
+      "frontCode": "Long sum = 0L;\nfor (long i = 0; i < 1_000_000; i++) sum += i;",
+      "backTitle": "Через обгортку Long на кожній ітерації створюється новий об'єкт — використовуйте примітив long",
+      "backCode": "long sum = 0L;\nfor (long i = 0; i < 1_000_000; i++) sum += i;",
+      "explanation": "Непомітний autoboxing створює мільйон тимчасових об'єктів Long у купі."
+    },
+    {
+      "id": "java-fc-25",
+      "topic": "Колекції",
+      "frontTitle": "Що станеться при спробі додати елемент до списку з Arrays.asList(\"a\", \"b\")?",
+      "frontCode": "List<String> list = Arrays.asList(\"a\", \"b\");\nlist.add(\"c\");",
+      "backTitle": "Кине UnsupportedOperationException — список має фіксований розмір масиву",
+      "backCode": "List<String> list = new ArrayList<>(List.of(\"a\", \"b\"));\nlist.add(\"c\");",
+      "explanation": "Arrays.asList обгортає фіксований масив; для змінюваного списку обгортайте в new ArrayList<>(...)."
     }
   ]
 }
