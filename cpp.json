@@ -1,146 +1,438 @@
 {
   "language": "cpp",
-  "styleStandard": "C++ Core Guidelines, modern C++17/20, RAII, const-correctness, STL algorithms, zero raw owning new/delete",
-  "guidelineSummary": "Сучасний C++ (C++17/20) базується на C++ Core Guidelines: володіння ресурсами через RAII і розумні вказівники, передача об'єктів за const-посиланням, відсутність сирих new/delete у бізнес-логіці та чітке уникнення Undefined Behavior.",
+  "styleStandard": "C++ Core Guidelines, Effective Modern C++ (C++17/20), RAII, const-correctness, Rule of Zero, STL algorithms, zero raw owning new/delete, zero Undefined Behavior",
+  "guidelineSummary": "Розширений курс сучасного C++ (C++17/20) на базі C++ Core Guidelines, Effective Modern C++ та A Tour of C++: від пам'яті, RAII і семантики переміщення до шаблонів, STL, лямбд, винятків і захисту від Undefined Behavior.",
   "topics": [
     {
-      "id": "cpp-raii-smart-pointers",
-      "title": "RAII та розумні вказівники (unique_ptr / shared_ptr)",
-      "summary": "Кожен динамічний ресурс має належати об'єкту на стеку (RAII), деструктор якого гарантовано звільнить пам'ять навіть при винятку. За замовчуванням використовуйте std::make_unique; std::shared_ptr потрібен лише при реальному спільному володінні.",
-      "badCode": "void process() {\n    Widget* w = new Widget();\n    if (!w->validate()) return;\n    w->run();\n    delete w;\n}",
-      "goodCode": "void process() {\n    auto w = std::make_unique<Widget>();\n    if (!w->validate()) return;\n    w->run();\n}",
+      "id": "cpp-01-types-init-casts",
+      "title": "1. Типи, ініціалізація ({}), auto та безпечні приведення типів",
+      "summary": "У сучасному C++ надавайте перевагу фігурній ініціалізації ({}), яка забороняє звужувальні перетворення (narrowing), та явному static_cast замість C-style cast. Усі локальні примітиви обов'язково ініціалізуйте при оголошенні.",
+      "badCode": "int total;\ndouble ratio = (double)hits / attempts;\nint truncated = 3.9;",
+      "goodCode": "int total{0};\ndouble ratio = static_cast<double>(hits) / attempts;\nint truncated = static_cast<int>(3.9);",
       "traps": [
-        "Ранній return або виняток перед delete створює витік пам'яті.",
-        "Не створюйте два окремих shared_ptr з одного сирого вказівника — отримаєте double free.",
-        "Циклічні посилання між shared_ptr розривають через std::weak_ptr."
+        "Неініціалізована локальна змінна в C++ містить сміття — її читання є Undefined Behavior.",
+        "C-style cast (Type)x може непомітно виконати reinterpret_cast або зняти const; використовуйте static_cast, const_cast чи dynamic_cast за призначенням.",
+        "auto відкидає верхньорівневі const і посилання (&), тому для посилань пишіть const auto&."
       ],
-      "promptNotes": "RAII, std::unique_ptr vs std::shared_ptr vs std::weak_ptr, std::make_unique, memory leaks on early return or exceptions, avoiding raw owning new/delete, non-owning raw pointer or reference as function parameter."
+      "promptNotes": "C++ uniform brace initialization preventing narrowing conversions, uninitialized local variables UB, auto type deduction dropping top-level const and reference, static_cast vs dynamic_cast vs const_cast vs reinterpret_cast vs C-style cast."
     },
     {
-      "id": "cpp-const-references",
-      "title": "const-коректність та передача параметрів",
-      "summary": "Великі об'єкти (std::string, std::vector) передавайте як const T&, а дешеві примітиви (int, double, std::string_view) — за значенням. Методи, які не змінюють стан об'єкта, обов'язково позначайте суфіксом const.",
-      "badCode": "int countWords(std::string text) {\n    return std::count(text.begin(), text.end(), ' ');\n}\n\nclass User {\n    std::string name;\npublic:\n    std::string getName() { return name; }\n};",
-      "goodCode": "std::ptrdiff_t countWords(std::string_view text) {\n    return std::count(text.begin(), text.end(), ' ');\n}\n\nclass User {\n    std::string name;\npublic:\n    const std::string& getName() const { return name; }\n};",
+      "id": "cpp-02-pointers-refs-memory",
+      "title": "2. Вказівники, посилання, nullptr та стек проти купи",
+      "summary": "Посилання (T&) не може бути нульовим і не переприв'язується після ініціалізації — обирайте його за замовчуванням, коли об'єкт гарантовано існує. Для опційного неволодіючого вказівника використовуйте T* із nullptr, а не NULL чи 0.",
+      "badCode": "void reset(int* value) {\n    *value = 0;\n}\nreset(NULL);",
+      "goodCode": "void reset(int& value) {\n    value = 0;\n}\nvoid tryReset(int* value) {\n    if (value != nullptr) *value = 0;\n}",
       "traps": [
-        "Не-const метод не можна викликати на const-об'єкті або const-посиланні.",
-        "std::string_view не володіє пам'яттю: не повертайте string_view на локальний std::string.",
-        "Не пишіть const T& для int — передача за значенням швидша і чистіша."
+        "NULL — це цілочисельний макрос (0), що ламає перевантаження функцій f(int) vs f(const char*); завжди передавайте nullptr.",
+        "Ніколи не повертайте посилання або вказівник на локальну змінну зі стеку — після виходу з функції вона знищується (dangling reference).",
+        "new[] завжди вимагає delete[], а не delete (але в сучасному C++ замість них використовують std::vector)."
       ],
-      "promptNotes": "const-correctness, const member functions, pass-by-value vs pass-by-const-reference, std::string_view dangling pitfall, avoiding accidental deep copies in range-based for loops (const auto&)."
+      "promptNotes": "References vs pointers, nullptr vs NULL/0 overload ambiguity, stack vs heap allocation lifetime, dangling pointers and references to local variables, new[]/delete[] mismatch vs std::vector."
     },
     {
-      "id": "cpp-move-rule-of-zero",
-      "title": "Семантика переміщення та Rule of 0 / 5",
-      "summary": "Якщо клас керує ресурсами через STL-контейнери та розумні вказівники, не пишіть власні деструктор і конструктори копіювання/переміщення (Rule of Zero). Якщо ж визначили хоча б один із п'яти спеціальних методів — явно визначте або видаліть (= delete) усі п'ять.",
-      "badCode": "std::vector<int> buildData() {\n    std::vector<int> data = {1, 2, 3};\n    return std::move(data);\n}",
-      "goodCode": "std::vector<int> buildData() {\n    std::vector<int> data = {1, 2, 3};\n    return data;\n}",
+      "id": "cpp-03-const-constexpr-stringview",
+      "title": "3. const-коректність, constexpr та std::string_view",
+      "summary": "Позначайте const усе, що не змінюється: параметри, локальні змінні та методи класів. Для констант часу компіляції використовуйте constexpr, а для читання рядків без копіювання — std::string_view (за значенням).",
+      "badCode": "size_t countSpaces(std::string text) {\n    return std::count(text.begin(), text.end(), ' ');\n}\nclass User {\n    std::string name;\npublic:\n    std::string getName() { return name; }\n};",
+      "goodCode": "std::ptrdiff_t countSpaces(std::string_view text) {\n    return std::count(text.begin(), text.end(), ' ');\n}\nclass User {\n    std::string name;\npublic:\n    const std::string& getName() const { return name; }\n};",
       "traps": [
-        "return std::move(local) заважає оптимізації NRVO (Named Return Value Optimization).",
-        "std::move нічого не переміщує сам по собі — він лише приводить вираз до rvalue-посилання (T&&).",
-        "Об'єкт після std::move лишається у валідному, але невизначеному стані (його можна знищити або перезаписати, але не покладатися на старі значення)."
+        "На const-об'єкті можна викликати лише методи з суфіксом const.",
+        "std::string_view не володіє буфером і не гарантує нуль-термінатор '\\0' у кінці — не повертайте string_view на тимчасовий std::string.",
+        "constexpr гарантує можливість обчислення на етапі компіляції, тоді як const означає лише «незмінне після ініціалізації»."
       ],
-      "promptNotes": "Rule of Zero, Rule of Five, std::move casts to rvalue without moving, return std::move prevents NRVO/copy elision, moved-from state, noexcept move constructor for std::vector reallocation."
+      "promptNotes": "const-correctness, const member functions, const vs constexpr, pass by value vs const T&, std::string_view non-owning view dangling pitfall and no null-termination guarantee."
     },
     {
-      "id": "cpp-stl-modern-loops",
-      "title": "STL-контейнери, ітератори та сучасні цикли",
-      "summary": "Надавайте перевагу std::vector за замовчуванням, використовуйте range-based for із const auto& та стандартні алгоритми (<algorithm>) замість ручних циклів з індексами.",
-      "badCode": "for (int i = 0; i < items.size(); ++i) {\n    if (items[i] == target) return true;\n}",
-      "goodCode": "return std::find(items.begin(), items.end(), target) != items.end();",
+      "id": "cpp-04-raii-smart-pointers",
+      "title": "4. RAII та розумні вказівники (unique_ptr, shared_ptr, weak_ptr)",
+      "summary": "Принцип RAII прив'язує час життя будь-якого ресурсу (пам'ять, файл, м'ютекс) до об'єкта на стеку. Для ексклюзивного володіння використовуйте std::unique_ptr і std::make_unique; std::shared_ptr потрібен лише при реальному спільному володінні.",
+      "badCode": "void runJob() {\n    Task* task = new Task();\n    if (!task->ready()) return;\n    task->execute();\n    delete task;\n}",
+      "goodCode": "void runJob() {\n    auto task = std::make_unique<Task>();\n    if (!task->ready()) return;\n    task->execute();\n}",
       "traps": [
-        "Видалення елементів із std::vector під час ітерації інвалідує ітератори (використовуйте erase-remove idiom або std::erase_if у C++20).",
-        "У range-based for запис for (auto x : vec) копіює кожен елемент; для читання пишіть const auto&.",
-        "operator[] у std::map вставляє елемент за замовчуванням, якщо ключа немає — для перевірки використовуйте find() або contains()."
+        "Ранній return або виняток перед ручним delete призводить до витоку ресурсу.",
+        "Створення двох незалежних std::shared_ptr з одного сирого вказівника створює два блоки лічильника і викликає double free.",
+        "Взаємні std::shared_ptr утворюють циклічне посилання (витік пам'яті) — розривайте цикл через std::weak_ptr і перевіряйте через lock()."
       ],
-      "promptNotes": "std::vector default container, iterator invalidation on push_back/erase, erase-remove idiom, std::map::operator[] accidental insertion vs find/contains, range-based for const auto&, STL algorithms."
+      "promptNotes": "RAII idiom, std::unique_ptr with std::make_unique, std::shared_ptr reference counting overhead and control block, std::weak_ptr breaking cyclic references via lock(), never owning raw new/delete, double free from raw pointer."
     },
     {
-      "id": "cpp-ub-safety",
-      "title": "Undefined Behavior, віртуальний деструктор та безпека типів",
-      "summary": "Поліморфний базовий клас завжди повинен мати virtual ~Base() = default. Уникайте висячих посилань, неініціалізованих локальних змінних, signed overflow та C-style cast.",
-      "badCode": "class Base {\npublic:\n    ~Base() {}\n    virtual void draw() const = 0;\n};\nint x = (int)3.14;",
-      "goodCode": "class Base {\npublic:\n    virtual ~Base() = default;\n    virtual void draw() const = 0;\n};\nint x = static_cast<int>(3.14);",
+      "id": "cpp-05-constructors-rule-of-zero",
+      "title": "5. Конструктори, explicit, списки ініціалізації та Rule of 0 / 5",
+      "summary": "Поля класу ініціалізуйте в списку ініціалізації конструктора (у порядку їх оголошення в класі), а конструктори з одним параметром позначайте explicit. Якщо клас не керує сирими ресурсами напряму — застосовуйте Rule of Zero (не пишіть деструктор і копіювання вручну).",
+      "badCode": "class Buffer {\n    std::string label;\n    size_t size;\npublic:\n    Buffer(size_t s) { size = s; label = \"buf\"; }\n};",
+      "goodCode": "class Buffer {\n    std::string label;\n    size_t size;\npublic:\n    explicit Buffer(size_t s) : label(\"buf\"), size(s) {}\n};",
       "traps": [
-        "Видалення похідного об'єкта через вказівник на Base без віртуального деструктора — Undefined Behavior.",
-        "Локальні нестатичні примітиви в C++ не обнуляються автоматично.",
-        "Використовуйте override у похідних класах, щоб компілятор зловив помилку в сигнатурі методу."
+        "Поля завжди ініціалізуються в порядку їх ОГОЛОШЕННЯ у класі, а не в порядку запису після двокрапки в конструкторі.",
+        "Без explicit конструктор із 1 аргументом дозволяє несподівані неявні перетворення типів.",
+        "Rule of Five: якщо оголосили власний деструктор (навіть порожній), компілятор не згенерує операції переміщення — визначайте або видаляйте (= delete) усі п'ять спеціальних методів."
       ],
-      "promptNotes": "virtual destructor in polymorphic base classes, override keyword, dangling reference to local variable, uninitialized local variables, static_cast vs C-style cast, nullptr vs NULL/0."
+      "promptNotes": "Member initializer list vs assignment in constructor body, initialization order follows declaration order, explicit single-argument constructors preventing implicit conversions, Rule of Zero, Rule of Three/Five, = default and = delete."
+    },
+    {
+      "id": "cpp-06-move-semantics-nrvo",
+      "title": "6. Семантика переміщення (std::move, rvalue) та NRVO",
+      "summary": "Переміщення «перехоплює» внутрішні ресурси тимчасового об'єкта замість глибокого копіювання. std::move лише приводить вираз до rvalue-посилання (T&&). Конструктор переміщення позначайте noexcept, щоб std::vector використовував переміщення при реаллокації.",
+      "badCode": "std::vector<int> createIds() {\n    std::vector<int> ids = {1, 2, 3};\n    return std::move(ids);\n}",
+      "goodCode": "std::vector<int> createIds() {\n    std::vector<int> ids = {1, 2, 3};\n    return ids;\n}",
+      "traps": [
+        "return std::move(local) заважає компілятору застосувати NRVO (оптимізацію без копій і переміщень).",
+        "Переміщення з const-об'єкта мовчки деградує до копіювання (бо const T&& не прив'язується до T&&).",
+        "Якщо конструктор переміщення не позначено noexcept, std::vector при розширенні вимушено копіюватиме елементи для strong exception guarantee."
+      ],
+      "promptNotes": "Move semantics, lvalue vs rvalue references (T&&), std::move is just a cast, return std::move inhibits NRVO/copy elision, moving from const object silently copies, noexcept move constructor for std::vector growth, moved-from valid but unspecified state."
+    },
+    {
+      "id": "cpp-07-oop-virtual-slicing",
+      "title": "7. Поліморфізм: virtual, override, final, віртуальний деструктор і slicing",
+      "summary": "Поліморфний базовий клас обов'язково повинен мати virtual ~Base() = default. У похідних класах завжди ставте override, передавайте поліморфні об'єкти за посиланням або розумним вказівником, щоб уникнути зрізання об'єкта (object slicing).",
+      "badCode": "class Shape {\npublic:\n    ~Shape() {}\n    virtual double area() const = 0;\n};\nvoid printArea(Shape s) { std::cout << s.area(); }",
+      "goodCode": "class Shape {\npublic:\n    virtual ~Shape() = default;\n    virtual double area() const = 0;\n};\nvoid printArea(const Shape& s) { std::cout << s.area(); }",
+      "traps": [
+        "Видалення похідного класу через вказівник на базовий без віртуального деструктора — Undefined Behavior.",
+        "Передача похідного об'єкта за значенням у параметр типу Base зрізає поля й таблицю віртуальних методів похідного класу (object slicing).",
+        "Не викликайте віртуальні функції з конструктора або деструктора — під час їх роботи об'єкт ще/вже має тип поточного класу, а не похідного."
+      ],
+      "promptNotes": "Virtual destructor in polymorphic base classes, override and final specifiers, object slicing when passing/storing derived by value, never call virtual functions in constructors or destructors, vtable dispatch."
+    },
+    {
+      "id": "cpp-08-operators-friend",
+      "title": "8. Перевантаження операторів, симетрія та C++20 <=>",
+      "summary": "Складені оператори присвоєння (+=) зручно реалізовувати як методи, а симетричні бінарні (+, ==) — як вільні функції (або friend), щоб неявне перетворення працювало для обох операндів. У C++20 оператор <=> (spaceship) автоматично генерує всі порівняння.",
+      "badCode": "class Vec2 {\n    int x, y;\npublic:\n    Vec2 operator+(const Vec2& rhs) {\n        return {x + rhs.x, y + rhs.y};\n    }\n    bool operator==(const Vec2& rhs) { return x == rhs.x && y == rhs.y; }\n};",
+      "goodCode": "struct Vec2 {\n    int x{0}, y{0};\n    Vec2& operator+=(const Vec2& rhs) { x += rhs.x; y += rhs.y; return *this; }\n    friend Vec2 operator+(Vec2 lhs, const Vec2& rhs) { return lhs += rhs; }\n    auto operator<=>(const Vec2&) const = default;\n};",
+      "traps": [
+        "Постфіксний operator++(int) повертає копію старого стану за значенням, а префіксний operator++() повертає *this за посиланням (і швидший).",
+        "Оператор виводу << завжди перевантажується як зовнішня (friend) функція, бо лівим операндом є std::ostream&.",
+        "При ручному перевантаженні operator= захищайтеся від самоприсвоєння (a = a) або використовуйте ідіому Copy-and-Swap."
+      ],
+      "promptNotes": "Operator overloading in C++, member += vs non-member symmetric +, prefix ++ vs postfix ++(int), friend ostream operator<<, self-assignment safety and Copy-and-Swap idiom, C++20 defaulted operator<=>."
+    },
+    {
+      "id": "cpp-09-templates-concepts",
+      "title": "9. Шаблони (Templates), виведення типів та C++20 Concepts",
+      "summary": "Шаблони генерують типобезпечний код на етапі компіляції без накладних витрат у рантаймі. Реалізацію шаблонів розміщуйте в заголовкових файлах (.hpp), а вимоги до параметрів-типів задавайте через C++20 concepts (requires).",
+      "badCode": "template <typename T>\nT add(T a, T b) {\n    return a + b;\n}",
+      "goodCode": "template <std::integral T>\nconstexpr T add(T a, T b) noexcept {\n    return a + b;\n}",
+      "traps": [
+        "Розділення оголошення шаблону в .h і визначення в .cpp призводить до помилки лінкера (undefined reference).",
+        "Виклик max(1, 2.5) не скомпілюється для template<typename T> T max(T, T), бо компілятор не робить неявних перетворень при виведенні одного типу T.",
+        "C++20 concepts дають короткі зрозумілі помилки компіляції замість багатосторінкових повідомлень SFINAE."
+      ],
+      "promptNotes": "C++ function and class templates, header-only definition requirement (linker errors), template argument deduction no implicit conversions, typename for dependent types, C++20 concepts and requires clauses."
+    },
+    {
+      "id": "cpp-10-stl-containers",
+      "title": "10. STL-контейнери, складність операцій і std::map-пастки",
+      "summary": "За замовчуванням обирайте std::vector — безперервна пам'ять робить його найшвидшим завдяки кешу процесора (використовуйте reserve, коли відомий розмір). Для асоціативних пошуків обирайте std::unordered_map (O(1) у середньому) або std::map (відсортований, O(log N)).",
+      "badCode": "std::map<std::string, int> scores;\nif (scores[\"Alice\"] == 0) {\n    std::cout << \"Not found\";\n}",
+      "goodCode": "std::unordered_map<std::string, int> scores;\nif (auto it = scores.find(\"Alice\"); it == scores.end()) {\n    std::cout << \"Not found\";\n}",
+      "traps": [
+        "operator[] у std::map і std::unordered_map МОВЧКИ вставляє новий елемент зі значенням за замовчуванням, якщо ключа не було — для перевірки використовуйте find() або contains() (C++20).",
+        "std::list має O(1) вставку в середину, але на практиці майже завжди повільніший за std::vector через cache misses.",
+        "emplace_back конструює елемент на місці без зайвого тимчасового об'єкта."
+      ],
+      "promptNotes": "STL containers (std::vector default for cache locality, reserve, emplace_back, std::array, std::deque, std::map vs std::unordered_map), map::operator[] accidental insertion trap vs find()/contains(), Big-O complexity."
+    },
+    {
+      "id": "cpp-11-iterators-algorithms",
+      "title": "11. Ітератори, інвалідація, range-based for та <algorithm>",
+      "summary": "Замість сирих циклів з індексами використовуйте range-based for із const auto& та стандартні алгоритми (<algorithm>). Пам'ятайте: зміна розміру std::vector під час ітерації інвалідує вказівники, посилання та ітератори.",
+      "badCode": "for (auto it = nums.begin(); it != nums.end(); ++it) {\n    if (*it < 0) nums.erase(it);\n}",
+      "goodCode": "std::erase_if(nums, [](int n) { return n < 0; });",
+      "traps": [
+        "nums.erase(it) інвалідує it — подальший ++it є Undefined Behavior (потрібно it = nums.erase(it), erase-remove idiom або C++20 std::erase_if).",
+        "push_back у std::vector при перевищенні capacity перевиділяє буфер і інвалідує ВСІ старі ітератори та посилання на елементи.",
+        "for (auto item : vec) копіює кожен елемент; для читання завжди пишіть for (const auto& item : vec)."
+      ],
+      "promptNotes": "Iterator invalidation in std::vector on push_back and erase, erase-remove idiom vs C++20 std::erase_if, range-based for const auto& avoiding copies, standard algorithms (std::find, std::sort, std::transform, std::any_of)."
+    },
+    {
+      "id": "cpp-12-lambdas-closures",
+      "title": "12. Лямбда-вирази та безпечне захоплення змінних",
+      "summary": "Лямбда в C++ генерує анонімний функціональний об'єкт без накладних витрат. У списку захоплення уникайте сліпих [&] або [=], якщо лямбда переживає поточну область видимості — явно перелічуйте захоплені змінні.",
+      "badCode": "std::function<int()> makeCounter() {\n    int count = 0;\n    return [&]() { return ++count; };\n}",
+      "goodCode": "auto makeCounter() {\n    return [count = 0]() mutable { return ++count; };\n}",
+      "traps": [
+        "Захоплення локальної змінної за посиланням [&] у лямбді, що повертається з функції або передається в інший потік, створює висяче посилання (UB).",
+        "За замовчуванням operator() лямбди є const — щоб змінювати захоплені за значенням змінні, додайте ключове слово mutable.",
+        "У методі класу [=] захоплює вказівник this (не копію полів!); у C++17 для копії об'єкта використовують [*this]."
+      ],
+      "promptNotes": "C++ lambda expressions, explicit captures vs [&] dangling reference UB, mutable lambdas, init-capture [x = expr], [=] captures this pointer by value (dangling if object destroyed) vs [*this], auto vs std::function overhead."
+    },
+    {
+      "id": "cpp-13-exceptions-noexcept",
+      "title": "13. Винятки, гарантії безпеки та noexcept",
+      "summary": "Кидайте винятки за значенням і ловіть за константним посиланням (const std::exception&), щоб уникнути slicing та зайвих копій. Деструктори за замовчуванням noexcept — ніколи не випускайте виняток із деструктора.",
+      "badCode": "try {\n    parseFile(path);\n} catch (std::exception e) {\n    log(e.what());\n    throw e;\n}",
+      "goodCode": "try {\n    parseFile(path);\n} catch (const std::exception& e) {\n    log(e.what());\n    throw;\n}",
+      "traps": [
+        "Ловіння catch (std::exception e) за значенням зрізає похідний тип винятку (object slicing).",
+        "throw e; кидає копію базового типу, а порожній throw; перекидає оригінальний поліморфний виняток.",
+        "Якщо виняток вилетить із функції з noexcept (зокрема з деструктора), C++ негайно викличе std::terminate()."
+      ],
+      "promptNotes": "Throw by value catch by const reference avoiding slicing, rethrow with bare throw; vs throw e;, destructors implicitly noexcept, throwing from noexcept calls std::terminate, basic/strong/nothrow exception safety guarantees."
+    },
+    {
+      "id": "cpp-14-modern-utilities",
+      "title": "14. Сучасні утиліти C++17/20: optional, variant, span, structured bindings",
+      "summary": "Замість магічних значень на кшталт -1 чи nullptr використовуйте std::optional<T>, замість небезпечних C-union — std::variant, замість пари (pointer, size) — std::span<T> (C++20), а для розпакування пар/структур — structured bindings.",
+      "badCode": "int findIndex(const int* data, size_t n, int target);\nfor (const auto& kv : counts) {\n    std::cout << kv.first << \": \" << kv.second << '\\n';\n}",
+      "goodCode": "std::optional<size_t> findIndex(std::span<const int> data, int target);\nfor (const auto& [key, value] : counts) {\n    std::cout << key << \": \" << value << '\\n';\n}",
+      "traps": [
+        "Звернення *opt до порожнього std::optional є Undefined Behavior; безпечний доступ із перевіркою дає opt.value() або opt.value_or(default).",
+        "std::span не володіє пам'яттю (як і string_view), але дозволяє єдиній функції приймати і std::vector, і std::array, і сирий масив.",
+        "Для std::variant використовуйте std::visit або std::get_if замість сліпого std::get (який кидає std::bad_variant_access)."
+      ],
+      "promptNotes": "C++17/20 vocabulary types: std::optional (*opt UB vs value()/value_or()), std::variant + std::visit, C++20 std::span replacing (T*, size_t), structured bindings auto& [k, v], if-with-initializer."
+    },
+    {
+      "id": "cpp-15-ub-sanitizers",
+      "title": "15. Undefined Behavior (UB), signed overflow та інструменти перевірки",
+      "summary": "Undefined Behavior дозволяє компілятору робити будь-які припущення й видаляти перевірки під час оптимізації. Уникайте виходу за межі масиву, переповнення signed int, data races та використання звільненої пам'яті; тестуйте код із -Wall -Wextra та ASan/UBSan.",
+      "badCode": "bool willOverflow(int x) {\n    return x + 1 < x;\n}\nint arr[3] = {1, 2, 3};\nint v = arr[3];",
+      "goodCode": "bool willOverflow(int x) {\n    return x == std::numeric_limits<int>::max();\n}\nstd::array<int, 3> arr = {1, 2, 3};\nint v = arr.at(2);",
+      "traps": [
+        "Переповнення signed int у C++ є UB — оптимізатор має право замінити перевірку (x + 1 < x) на константу false!",
+        "Порівняння int зі значенням size_t (unsigned) переводить від'ємний int у гігантське додатне число.",
+        "AddressSanitizer (-fsanitize=address) і UBSan (-fsanitize=undefined) виявляють витоки, use-after-free і UB ще під час тестування."
+      ],
+      "promptNotes": "Undefined Behavior in C++, signed integer overflow UB optimizer assumptions vs unsigned wrap-around, signed/unsigned comparison trap (int vs size_t), out-of-bounds array access vs .at(), use-after-free, AddressSanitizer and UBSan."
     }
   ],
   "flashcards": [
     {
-      "id": "cpp-fc-1",
+      "id": "cpp-fc-01",
       "topic": "RAII",
       "frontTitle": "Як правильно створити ексклюзивний динамічний об'єкт у сучасному C++?",
       "frontCode": "Node* node = new Node(42);",
       "backTitle": "Використовуйте std::make_unique<T>",
       "backCode": "auto node = std::make_unique<Node>(42);",
-      "explanation": "std::make_unique гарантує звільнення пам'яті при виході з області видимості та захищає від витоку при винятках."
+      "explanation": "std::make_unique гарантує автоматичне звільнення пам'яті при виході з області видимості та захищає від витоку при винятках."
     },
     {
-      "id": "cpp-fc-2",
+      "id": "cpp-fc-02",
       "topic": "NRVO",
-      "frontTitle": "Чому return std::move(result) для локальної змінної — антипатерн?",
+      "frontTitle": "Чому return std::move(s) для локальної змінної — антипатерн?",
       "frontCode": "std::string makeName() {\n    std::string s = \"Alice\";\n    return std::move(s);\n}",
       "backTitle": "Повертайте локальну змінну напряму: return s;",
       "backCode": "std::string makeName() {\n    std::string s = \"Alice\";\n    return s;\n}",
-      "explanation": "Явний std::move блокує оптимізацію NRVO (elision), тоді як без нього компілятор конструює об'єкт одразу в місці виклику або автоматично переміщує його."
+      "explanation": "Явний std::move блокує оптимізацію NRVO; без нього компілятор конструює об'єкт одразу в пам'яті викликаючого коду."
     },
     {
-      "id": "cpp-fc-3",
+      "id": "cpp-fc-03",
       "topic": "Поліморфізм",
-      "frontTitle": "Чого критично не вистачає цьому базовому класу?",
+      "frontTitle": "Чого критично не вистачає цьому поліморфному базовому класу?",
       "frontCode": "class Shape {\npublic:\n    virtual double area() const = 0;\n};",
       "backTitle": "Віртуального деструктора: virtual ~Shape() = default;",
       "backCode": "class Shape {\npublic:\n    virtual ~Shape() = default;\n    virtual double area() const = 0;\n};",
-      "explanation": "Без віртуального деструктора видалення похідного класу через вказівник на Shape викликає Undefined Behavior."
+      "explanation": "Без віртуального деструктора видалення похідного об'єкта через вказівник на базовий клас спричиняє Undefined Behavior."
     },
     {
-      "id": "cpp-fc-4",
+      "id": "cpp-fc-04",
       "topic": "STL",
       "frontTitle": "Чому перевірка ключа в std::map через m[key] небезпечна?",
       "frontCode": "if (scores[\"Bob\"] == 0) { ... }",
       "backTitle": "Використовуйте find() або contains() (C++20)",
       "backCode": "if (auto it = scores.find(\"Bob\"); it != scores.end()) { ... }",
-      "explanation": "operator[] у std::map створює новий запис зі значенням за замовчуванням, якщо ключа ще не існує."
+      "explanation": "operator[] у std::map створює новий елемент зі значенням 0, якщо ключа ще немає."
     },
     {
-      "id": "cpp-fc-5",
+      "id": "cpp-fc-05",
       "topic": "Цикли",
-      "frontTitle": "Яка проблема продуктивності є в цьому циклі?",
+      "frontTitle": "Яка проблема продуктивності є в цьому range-based for?",
       "frontCode": "for (auto name : users) {\n    std::cout << name << '\\n';\n}",
-      "backTitle": "Передавайте елементи за константним посиланням: const auto&",
+      "backTitle": "Приймайте елементи за константним посиланням: const auto&",
       "backCode": "for (const auto& name : users) {\n    std::cout << name << '\\n';\n}",
-      "explanation": "Без амперсанда & на кожній ітерації відбувається глибоке копіювання кожного елемента контейнера."
+      "explanation": "Без & на кожній ітерації виконується повне копіювання кожного std::string."
     },
     {
-      "id": "cpp-fc-6",
+      "id": "cpp-fc-06",
       "topic": "Приведення типів",
       "frontTitle": "Чому C-style cast небажаний у C++?",
       "frontCode": "double ratio = (double)count / total;",
       "backTitle": "Використовуйте static_cast<double>(count)",
       "backCode": "double ratio = static_cast<double>(count) / total;",
-      "explanation": "static_cast перевіряється на етапі компіляції, легко шукається в коді й не знімає випадково const-кваліфікатор."
+      "explanation": "static_cast перевіряється компілятором, не знімає випадково const і легко шукається в коді."
     },
     {
-      "id": "cpp-fc-7",
+      "id": "cpp-fc-07",
       "topic": "Вказівники",
       "frontTitle": "Чому nullptr кращий за NULL або 0?",
       "frontCode": "void log(int x);\nvoid log(const char* s);\nlog(NULL);",
-      "backTitle": "Передавайте nullptr для нульового вказівника",
+      "backTitle": "Передавайте nullptr (тип std::nullptr_t)",
       "backCode": "log(nullptr);",
-      "explanation": "NULL — це цілочисельний макрос (0), що викликає неоднозначність перевантаження; nullptr має власний тип std::nullptr_t."
+      "explanation": "NULL є цілочисельним макросом 0, що викликає неоднозначність або виклик перевантаження для int."
     },
     {
-      "id": "cpp-fc-8",
+      "id": "cpp-fc-08",
       "topic": "Успадкування",
-      "frontTitle": "Як захиститися від помилки в сигнатурі віртуального методу?",
+      "frontTitle": "Як гарантувати, що метод дійсно перевизначає віртуальний метод базового класу?",
       "frontCode": "class Dog : public Animal {\npublic:\n    void speak() { ... }\n};",
-      "backTitle": "Завжди додавайте специфікатор override",
+      "backTitle": "Додавайте специфікатор override",
       "backCode": "class Dog : public Animal {\npublic:\n    void speak() const override { ... }\n};",
-      "explanation": "override змушує компілятор перевірити, чи дійсно метод перевизначає віртуальну функцію базового класу."
+      "explanation": "override змушує компілятор видати помилку, якщо сигнатура або const-кваліфікатор не збігаються з базовим класом."
+    },
+    {
+      "id": "cpp-fc-09",
+      "topic": "Конструктори",
+      "frontTitle": "Яка проблема з порядком ініціалізації в цьому конструкторі?",
+      "frontCode": "class Box {\n    int area;\n    int side;\npublic:\n    Box(int s) : side(s), area(side * side) {}\n};",
+      "backTitle": "Поля ініціалізуються в порядку ОГОЛОШЕННЯ в класі — area прочитає неініціалізований side (UB)",
+      "backCode": "class Box {\n    int side;\n    int area;\npublic:\n    explicit Box(int s) : side(s), area(side * side) {}\n};",
+      "explanation": "Компілятор ігнорує порядок у списку ініціалізації й ініціалізує поля строго зверху вниз за оголошенням у класі."
+    },
+    {
+      "id": "cpp-fc-10",
+      "topic": "Конструктори",
+      "frontTitle": "Навіщо позначати одноаргументні конструктори ключовим словом explicit?",
+      "frontCode": "class Buffer { public: Buffer(size_t size); };\nvoid send(Buffer b);\nsend(1024);",
+      "backTitle": "Щоб заборонити випадкові неявні перетворення int -> Buffer",
+      "backCode": "class Buffer { public: explicit Buffer(size_t size); };\nsend(Buffer{1024});",
+      "explanation": "explicit робить перетворення явним і запобігає неочевидним багам при викликах функцій."
+    },
+    {
+      "id": "cpp-fc-11",
+      "topic": "Розумні вказівники",
+      "frontTitle": "Як розірвати циклічне посилання між двома об'єктами, що тримають std::shared_ptr?",
+      "frontCode": "struct Node {\n    std::shared_ptr<Node> parent;\n    std::shared_ptr<Node> child;\n};",
+      "backTitle": "Зробіть зворотне посилання std::weak_ptr<Node>",
+      "backCode": "struct Node {\n    std::weak_ptr<Node> parent;\n    std::shared_ptr<Node> child;\n};",
+      "explanation": "std::weak_ptr не збільшує лічильник сильних посилань, тому об'єкти коректно знищуються при виході з області видимості."
+    },
+    {
+      "id": "cpp-fc-12",
+      "topic": "Ітератори",
+      "frontTitle": "Що не так із видаленням елементів std::vector у цьому циклі?",
+      "frontCode": "for (auto it = v.begin(); it != v.end(); ++it) {\n    if (*it == 0) v.erase(it);\n}",
+      "backTitle": "erase(it) інвалідує it — подальший ++it є UB; використовуйте std::erase (C++20)",
+      "backCode": "std::erase(v, 0);",
+      "explanation": "У C++20 std::erase / std::erase_if виконують erase-remove за один безпечний прохід."
+    },
+    {
+      "id": "cpp-fc-13",
+      "topic": "Лямбди",
+      "frontTitle": "Чому повернення лямбди з [&] із функції небезпечне?",
+      "frontCode": "auto makeAdder(int base) {\n    return [&](int x) { return base + x; };\n}",
+      "backTitle": "Параметр base знищиться після return — захоплюйте за значенням [base]",
+      "backCode": "auto makeAdder(int base) {\n    return [base](int x) { return base + x; };\n}",
+      "explanation": "Посилання на локальну змінну після завершення функції стає висячим (dangling reference -> UB)."
+    },
+    {
+      "id": "cpp-fc-14",
+      "topic": "Винятки",
+      "frontTitle": "Чому catch (std::exception e) — поганий стиль у C++?",
+      "frontCode": "catch (std::exception e) {\n    log(e.what());\n    throw e;\n}",
+      "backTitle": "Ловіть за константним посиланням і перекидайте через throw;",
+      "backCode": "catch (const std::exception& e) {\n    log(e.what());\n    throw;\n}",
+      "explanation": "Ловіння за значенням зрізає похідний виняток (slicing), а throw; зберігає оригінальний тип."
+    },
+    {
+      "id": "cpp-fc-15",
+      "topic": "Move Semantics",
+      "frontTitle": "Навіщо позначати конструктор переміщення ключовим словом noexcept?",
+      "frontCode": "Buffer(Buffer&& other) { ... }",
+      "backTitle": "Щоб std::vector переміщував, а не копіював елементи при реаллокації",
+      "backCode": "Buffer(Buffer&& other) noexcept { ... }",
+      "explanation": "Без noexcept контейнер std::vector обирає копіювання, щоб зберегти сильну гарантію безпеки при винятках."
+    },
+    {
+      "id": "cpp-fc-16",
+      "topic": "Move Semantics",
+      "frontTitle": "Що насправді робить std::move(x) для const std::string x?",
+      "frontCode": "const std::string src = \"data\";\nstd::string dst = std::move(src);",
+      "backTitle": "Викличе конструктор КОПІЮВАННЯ, а не переміщення",
+      "backCode": "std::string src = \"data\";\nstd::string dst = std::move(src);",
+      "explanation": "std::move повертає const std::string&&, який не підходить до неконстантного move-конструктора, але підходить до const std::string&."
+    },
+    {
+      "id": "cpp-fc-17",
+      "topic": "string_view",
+      "frontTitle": "Який критичний баг прихований у цій функції?",
+      "frontCode": "std::string_view makeGreeting(std::string_view name) {\n    return std::string(\"Hi, \") + std::string(name);\n}",
+      "backTitle": "Повертає висячий string_view на тимчасовий std::string, який одразу знищується",
+      "backCode": "std::string makeGreeting(std::string_view name) {\n    return \"Hi, \" + std::string(name);\n}",
+      "explanation": "std::string_view — це лише неволодіюча пара (вказівник, довжина), яка не подовжує життя тимчасового рядка."
+    },
+    {
+      "id": "cpp-fc-18",
+      "topic": "Object Slicing",
+      "frontTitle": "Що станеться при передачі об'єкта Circle у void render(Shape s)?",
+      "frontCode": "void render(Shape s) {\n    s.draw();\n}",
+      "backTitle": "Відбудеться object slicing — викличеться Shape::draw(), а поля Circle зріжуться",
+      "backCode": "void render(const Shape& s) {\n    s.draw();\n}",
+      "explanation": "Поліморфізм у C++ працює лише через посилання або вказівники, а не через передачу базового класу за значенням."
+    },
+    {
+      "id": "cpp-fc-19",
+      "topic": "UB",
+      "frontTitle": "Чому перевірка переповнення (x + 1 < x) для int ненадійна?",
+      "frontCode": "bool overflowed(int x) {\n    return x + 1 < x;\n}",
+      "backTitle": "Переповнення signed int — Undefined Behavior; компілятор може викинути перевірку",
+      "backCode": "bool willOverflow(int x) {\n    return x == std::numeric_limits<int>::max();\n}",
+      "explanation": "Компілятор має право вважати, що UB ніколи не настає, і оптимізувати вираз x + 1 < x у просто false."
+    },
+    {
+      "id": "cpp-fc-20",
+      "topic": "std::span",
+      "frontTitle": "Чим у C++20 замінити пару параметрів (const int* arr, size_t len)?",
+      "frontCode": "int sum(const int* arr, size_t len);",
+      "backTitle": "Використовуйте std::span<const int>",
+      "backCode": "int sum(std::span<const int> data);",
+      "explanation": "std::span об'єднує вказівник і розмір, працюючи однаково з vector, std::array та C-масивами."
+    },
+    {
+      "id": "cpp-fc-21",
+      "topic": "std::optional",
+      "frontTitle": "Чим небезпечний доступ *opt без перевірки у std::optional?",
+      "frontCode": "std::optional<int> port = readPort();\nreturn *port;",
+      "backTitle": "Розіменування порожнього optional є UB — використовуйте value_or() або if (port)",
+      "backCode": "return readPort().value_or(8080);",
+      "explanation": "value_or() повертає значення за замовчуванням без ризику UB чи винятку."
+    },
+    {
+      "id": "cpp-fc-22",
+      "topic": "Ініціалізація",
+      "frontTitle": "Чому int x{3.7}; кращий за int x = 3.7;?",
+      "frontCode": "int x = 3.7;",
+      "backTitle": "Фігурна ініціалізація {} забороняє неявне звуження типу на етапі компіляції",
+      "backCode": "int x = static_cast<int>(3.7);",
+      "explanation": "Brace initialization ловить випадкову втрату даних ще під час компіляції."
+    },
+    {
+      "id": "cpp-fc-23",
+      "topic": "Оператори",
+      "frontTitle": "Чому в циклах для ітераторів краще писати ++it замість it++?",
+      "frontCode": "for (auto it = m.begin(); it != m.end(); it++) { ... }",
+      "backTitle": "Префіксний ++it не створює тимчасову копію старого ітератора",
+      "backCode": "for (auto it = m.begin(); it != m.end(); ++it) { ... }",
+      "explanation": "Для складних ітераторів постфіксний інкремент змушений зберігати копію попереднього стану."
+    },
+    {
+      "id": "cpp-fc-24",
+      "topic": "Винятки",
+      "frontTitle": "Що станеться, якщо виняток вилетить із деструктора класу?",
+      "frontCode": "~FileGuard() {\n    if (!close()) throw std::runtime_error(\"fail\");\n}",
+      "backTitle": "Негайний виклик std::terminate() (деструктори неявно noexcept)",
+      "backCode": "~FileGuard() noexcept {\n    try { close(); } catch (...) {}\n}",
+      "explanation": "У C++11+ деструктори неявно noexcept; викид винятку з них аварійно завершує програму."
+    },
+    {
+      "id": "cpp-fc-25",
+      "topic": "Типи",
+      "frontTitle": "Чому цикл із int i та vec.size() викликає попередження або баг?",
+      "frontCode": "int i = -1;\nif (i < vec.size()) { ... }",
+      "backTitle": "vec.size() має тип size_t (unsigned), тому -1 стає величезним додатним числом (умова false)",
+      "backCode": "if (std::cmp_less(i, vec.size())) { ... }",
+      "explanation": "При змішаному порівнянні signed і unsigned значення -1 перетворюється на SIZE_MAX; у C++20 є std::cmp_less або std::ssize(vec)."
+    },
+    {
+      "id": "cpp-fc-26",
+      "topic": "Оптимізація",
+      "frontTitle": "Як уникнути зайвих реаллокацій std::vector, якщо кількість елементів відома наперед?",
+      "frontCode": "std::vector<Item> items;\nfor (int i = 0; i < 10000; ++i) items.push_back(makeItem(i));",
+      "backTitle": "Викличте items.reserve(10000) перед циклом",
+      "backCode": "std::vector<Item> items;\nitems.reserve(10000);\nfor (int i = 0; i < 10000; ++i) items.emplace_back(i);",
+      "explanation": "reserve() виділяє пам'ять один раз без зміни size(), усуваючи багаторазові копіювання буфера."
     }
   ]
 }
