@@ -1,112 +1,414 @@
 {
   "language": "python",
-  "styleStandard": "PEP 8, Zen of Python, Pythonic idioms (comprehensions, enumerate, zip, context managers, type hints, EAFP, avoiding mutable default arguments)",
-  "guidelineSummary": "Ідіоматичний Python — це простота, читабельність за PEP 8 (snake_case, 4 пробіли), використання вбудованих засобів (enumerate, zip, генератори, with) та розуміння моделі посилань і змінюваних об'єктів.",
+  "styleStandard": "PEP 8, Effective Python, MIT 6.0001 & Harvard CS50P best practices, Python 3.10+ type hints, Pythonic idioms (enumerate, zip, comprehensions, generators, with, EAFP, pathlib, dataclasses)",
+  "guidelineSummary": "Розширений курс Python на основі MIT 6.0001, Harvard CS50P, Think Python, Effective Python та PEP 8: модель посилань і копіювання, змінювані аргументи, генератори, винятки (EAFP), контекстні менеджери, ООП, dataclasses, декоратори й типізація.",
   "topics": [
     {
-      "id": "py-mutable-defaults",
-      "title": "Змінювані аргументи за замовчуванням та посилання",
-      "summary": "Значення аргументів за замовчуванням обчислюються один раз під час визначення функції (def), а не при кожному виклику. Для списків і словників завжди ставте None за замовчуванням.",
-      "badCode": "def add_item(item, bucket=[]):\n    bucket.append(item)\n    return bucket",
-      "goodCode": "def add_item(item, bucket: list[str] | None = None) -> list[str]:\n    if bucket is None:\n        bucket = []\n    bucket.append(item)\n    return bucket",
+      "id": "py-01-objects-identity",
+      "title": "1. Модель об'єктів, посилання, mutable vs immutable та is vs ==",
+      "summary": "Змінні в Python — це імена-посилання на об'єкти в пам'яті. Оператор == порівнює значення, а is — ідентичність об'єкта (адресу в пам'яті); тому is використовують майже виключно для None (is None / is not None).",
+      "badCode": "if user_name == None:\n    user_name = \"Guest\"\nif status is \"active\":\n    run()",
+      "goodCode": "if user_name is None:\n    user_name = \"Guest\"\nif status == \"active\":\n    run()",
       "traps": [
-        "b = a не копіює список — обидві змінні вказують на один об'єкт у пам'яті.",
-        "Поверхнева копія (list.copy()) не клонує вкладені списки — для глибокої потрібен copy.deepcopy().",
-        "Перевірка на None робиться тільки через is None / is not None, а не == None."
+        "Малий кеш цілих (-5..256) та інтернування коротких рядків створюють ілюзію, що is працює як ==, але на інших числах чи рядках код зламається.",
+        "Числа, рядки і кортежі (tuple) — незмінні (immutable), але кортеж може містити всередині змінюваний список.",
+        "b = a для списку створює псевдонім (aliasing), а не копію."
       ],
-      "promptNotes": "Mutable default argument pitfall (def f(x=[])), aliasing vs shallow copy vs deepcopy, identity check is None vs == None."
+      "promptNotes": "Python object reference model, mutable vs immutable types, aliasing, == (value equality) vs is (object identity), PEP 8 is None / is not None, small int caching pitfall."
     },
     {
-      "id": "py-idiomatic-loops",
-      "title": "Pythonic-цикли, enumerate, zip та comprehensions",
-      "summary": "Не перебирайте список через range(len(items)) — ітеруйтесь напряму, використовуйте enumerate() для індексів, zip() для парних списків та list/dict comprehensions для чистих перетворень.",
-      "badCode": "squares = []\nfor i in range(len(nums)):\n    if nums[i] > 0:\n        squares.append(nums[i] ** 2)",
-      "goodCode": "squares = [n ** 2 for n in nums if n > 0]",
+      "id": "py-02-lists-slicing-copying",
+      "title": "2. Списки, зрізи (slicing) та поверхневе проти глибокого копіювання",
+      "summary": "Зрізи list[start:stop:step] створюють новий поверхневий список без помилок виходу за межі. Якщо список містить вкладені списки або словники, поверхнева копія (.copy() чи [:]) ділить внутрішні об'єкти — потрібна copy.deepcopy().",
+      "badCode": "grid = [[0] * 3] * 3\ngrid[0][0] = 1",
+      "goodCode": "grid = [[0] * 3 for _ in range(3)]\ngrid[0][0] = 1",
       "traps": [
-        "Не вкладайте 3 рівні comprehensions — якщо логіка складна, звичайний цикл читається краще.",
-        "Для великих обсягів даних використовуйте генераторний вираз (x for x in data) замість списку [...], щоб не тримати все в RAM."
+        "[[0] * 3] * 3 створює три посилання на ОДИН І ТОЙ САМИЙ внутрішній рядок — зміна grid[0][0] змінить перший елемент у всіх трьох рядках!",
+        "Не змінюйте список (remove/pop) під час прямої ітерації for x in items — будуйте новий список через comprehension.",
+        "Пошук x in list працює за O(N), а x in set — за O(1)."
       ],
-      "promptNotes": "Pythonic iteration without range(len()), enumerate(), zip(), list/dict/set comprehensions vs generator expressions, any()/all(), unpacking."
+      "promptNotes": "Python lists, slicing, [[0]*3]*3 shared reference bug vs list comprehension, shallow copy (.copy()/[:]) vs copy.deepcopy(), mutating list during iteration pitfall, O(1) set membership vs O(N) list."
     },
     {
-      "id": "py-context-exceptions",
-      "title": "Контекстні менеджери (with) та стиль EAFP",
-      "summary": "Файли, сокети й блокування відкривайте тільки через with. Замість голого except: завжди ловіть конкретний клас винятку (ValueError, KeyError), інакше перехопите навіть KeyboardInterrupt.",
-      "badCode": "f = open(\"data.txt\")\ntry:\n    text = f.read()\nexcept:\n    text = \"\"\nf.close()",
-      "goodCode": "try:\n    with open(\"data.txt\", encoding=\"utf-8\") as f:\n        text = f.read()\nexcept FileNotFoundError:\n    text = \"\"",
+      "id": "py-03-functions-defaults-scope",
+      "title": "3. Функції, змінювані аргументи за замовчуванням і правило LEGB",
+      "summary": "Значення параметрів за замовчуванням обчислюються ОДИН раз під час оголошення функції (def), а не при кожному виклику. Для списків, словників і множин завжди ставте None за замовчуванням. Пошук імен іде за правилом LEGB (Local → Enclosing → Global → Built-in).",
+      "badCode": "def add_tag(tag, tags=[]):\n    tags.append(tag)\n    return tags",
+      "goodCode": "def add_tag(tag: str, tags: list[str] | None = None) -> list[str]:\n    if tags is None:\n        tags = []\n    tags.append(tag)\n    return tags",
       "traps": [
-        "Голий except: ловить SystemExit і KeyboardInterrupt — мінімум пишіть конкретний тип або except Exception.",
-        "У словниках замість перевірки if k in d: v = d[k] else: v = 0 використовуйте d.get(k, 0)."
+        "Присвоєння змінній усередині функції робить її локальною для всієї функції — спроба прочитати глобальну змінну з тим самим іменем до присвоєння кидає UnboundLocalError.",
+        "У замиканнях у циклі [lambda: i for i in range(3)] усі лямбди посилаються на кінцеве значення i (2) — фіксуйте значення через lambda i=i: i.",
+        "Уникайте перезапису вбудованих імен (list, dict, id, str, sum) локальними змінними."
       ],
-      "promptNotes": "Context manager with statement, avoiding bare except:, EAFP (Easier to Ask Forgiveness than Permission) vs LBYL, dict.get() and collections.defaultdict/Counter."
+      "promptNotes": "Mutable default argument bug (def f(x=[])), LEGB scope resolution, UnboundLocalError, late binding closures in loops, *args/**kwargs, keyword-only arguments (*), avoiding shadowing built-ins."
     },
     {
-      "id": "py-typing-dataclasses",
-      "title": "Type Hints, dataclasses та PEP 8",
-      "summary": "Анотації типів (Python 3.10+: list[int], str | None) роблять код зрозумілим і дозволяють статичним аналізаторам ловити баги до запуску. Для структур даних використовуйте @dataclass.",
-      "badCode": "class User:\n    def __init__(self, Name, Age):\n        self.Name = Name\n        self.Age = Age",
-      "goodCode": "from dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass User:\n    name: str\n    age: int",
+      "id": "py-04-pythonic-loops",
+      "title": "4. Ідіоматичні цикли: enumerate, zip, unpacking, any/all",
+      "summary": "Ітеруйтесь безпосередньо по елементах замість range(len(seq)). Використовуйте enumerate() для індексів, zip(..., strict=True) для паралельного обходу, кортежне розпакування (a, *rest, b) та any()/all() для перевірки умов.",
+      "badCode": "for i in range(len(names)):\n    print(i + 1, names[i], scores[i])",
+      "goodCode": "for idx, (name, score) in enumerate(zip(names, scores, strict=True), start=1):\n    print(idx, name, score)",
       "traps": [
-        "Анотації типів у Python не перевіряються автоматично під час виконання — вони потрібні для IDE, mypy/pyright і читабельності.",
-        "У PEP 8 функції та змінні пишуться в snake_case, класи — у CapWords (PascalCase), константи — в UPPER_SNAKE_CASE."
+        "Звичайний zip() мовчки обрізає дані до коротшого списку; у Python 3.10+ передавайте strict=True, щоб ловити розбіжність довжин.",
+        "Обмін змінних у Python записується без тимчасової змінної: a, b = b, a.",
+        "Для перевірки порожності колекції за PEP 8 пишіть if not items:, а не if len(items) == 0:."
       ],
-      "promptNotes": "PEP 8 naming (snake_case, CapWords, UPPER_SNAKE_CASE), Python 3.10+ type hints (list[int], int | None), @dataclass(frozen=True), f-strings over % or .format()."
+      "promptNotes": "Pythonic loops without range(len()), enumerate(start=1), zip(strict=True), sequence unpacking (a, *mid, b), any()/all(), PEP 8 truthiness check (if not items:)."
+    },
+    {
+      "id": "py-05-comprehensions-generators",
+      "title": "5. Comprehensions проти генераторів (yield) та економія пам'яті",
+      "summary": "List/dict/set comprehensions компактно замінюють прості цикли з append. Для великих або нескінченних потоків даних використовуйте генераторні вирази (x for x in data) або функції з yield — вони обчислюють елементи ліниво за O(1) пам'яті.",
+      "badCode": "total = sum([x * x for x in range(1_000_000)])",
+      "goodCode": "total = sum(x * x for x in range(1_000_000))",
+      "traps": [
+        "Генератор можна пройти лише один раз — після вичерпання повторна ітерація поверне порожню послідовність.",
+        "Уникайте вкладених comprehensions глибше 2 рівнів — звичайний цикл у такому разі значно читабельніший.",
+        "Не використовуйте list comprehension лише заради побічних ефектів (наприклад, [print(x) for x in items]) — це створює марний список із None."
+      ],
+      "promptNotes": "List/dict/set comprehensions vs generator expressions, yield lazy evaluation O(1) memory, single-use exhausted generators, avoiding comprehensions for side effects or deep nesting."
+    },
+    {
+      "id": "py-06-dicts-sets-collections",
+      "title": "6. Словники, множини та модуль collections",
+      "summary": "Починаючи з Python 3.7, dict гарантовано зберігає порядок вставки. Замість громіздких if key in d використовуйте d.get(key, default), а для підрахунку, групування й черг — Counter, defaultdict і deque з модуля collections.",
+      "badCode": "counts = {}\nfor word in words:\n    if word in counts:\n        counts[word] += 1\n    else:\n        counts[word] = 1",
+      "goodCode": "from collections import Counter\ncounts = Counter(words)",
+      "traps": [
+        "Ключами словника й елементами множини можуть бути лише хешовані (незмінні) типи — список чи словник як ключ викличуть TypeError: unhashable type.",
+        "list.pop(0) працює за O(N), бо зсуває всі елементи; для черги FIFO використовуйте collections.deque.popleft() за O(1).",
+        "Об'єднання словників у Python 3.9+ записується лаконічно: merged = defaults | overrides."
+      ],
+      "promptNotes": "Python dict insertion order, dict.get(), collections.Counter, defaultdict, deque O(1) popleft vs list.pop(0) O(N), hashable keys requirement, Python 3.9 dict merge operator |."
+    },
+    {
+      "id": "py-07-strings-fstrings",
+      "title": "7. Рядки, f-рядки та ефективне об'єднання через join()",
+      "summary": "Рядки в Python незмінні (immutable). Для форматування використовуйте f-рядки (включно з f\"{val=}\" для швидкого дебагу), а для склеювання багатьох фрагментів — \"\".join(parts) замість += у циклі.",
+      "badCode": "result = \"\"\nfor word in words:\n    result += word + \", \"\nmsg = \"User %s has %d pts\" % (name, pts)",
+      "goodCode": "result = \", \".join(words)\nmsg = f\"User {name} has {pts} pts\"",
+      "traps": [
+        "Конкатенація рядків у циклі через += створює квадратичну кількість проміжних об'єктів; str.join() працює за лінійний час O(N).",
+        "Не плутайте strip(\"abc\") із видаленням префікса: strip видаляє НАБІР символів з країв — для точного префікса/суфікса у Python 3.9+ є removeprefix() і removesuffix()."
+      ],
+      "promptNotes": "Python immutable strings, f-strings (and f'{x=}' debug syntax) over % or .format(), str.join() O(N) vs += in loop, str.strip(chars) set pitfall vs removeprefix()/removesuffix()."
+    },
+    {
+      "id": "py-08-context-managers-pathlib",
+      "title": "8. Контекстні менеджери (with) та робота з шляхами через pathlib",
+      "summary": "Усі файли, сокети й з'єднання відкривайте через with, що гарантовано викликає __exit__ навіть при винятку. Замість склеювання шляхів рядками та os.path використовуйте сучасний об'єктний pathlib.Path.",
+      "badCode": "f = open(\"logs/\" + filename, \"r\")\ndata = f.read()\nf.close()",
+      "goodCode": "from pathlib import Path\npath = Path(\"logs\") / filename\ndata = path.read_text(encoding=\"utf-8\")",
+      "traps": [
+        "Завжди явно вказуйте encoding=\"utf-8\" при читанні/записі текстових файлів, бо на Windows системне кодування за замовчуванням може бути не UTF-8 (cp1251).",
+        "Власні контекстні менеджери найпростіше писати через декоратор @contextlib.contextmanager з try/yield/finally."
+      ],
+      "promptNotes": "with statement context manager (__enter__/__exit__), explicit encoding='utf-8' on Windows, pathlib.Path replacing os.path string concatenation, contextlib.contextmanager."
+    },
+    {
+      "id": "py-09-exceptions-eafp",
+      "title": "9. Винятки, стиль EAFP vs LBYL і заборона голого except:",
+      "summary": "У Python прийнятий стиль EAFP (простіше попросити вибачення, ніж дозволу — try/except), який уникає race conditions. Завжди ловіть конкретні класи винятків і використовуйте else для коду, що має виконатися лише без помилок.",
+      "badCode": "try:\n    port = int(raw)\nexcept:\n    port = 8080",
+      "goodCode": "try:\n    port = int(raw)\nexcept ValueError:\n    port = 8080",
+      "traps": [
+        "Голий except: перехоплює BaseException, включно з KeyboardInterrupt (Ctrl+C) і SystemExit — програма перестане нормально зупинятися.",
+        "У блоці try тримайте лише той рядок, який реально може кинути очікуваний виняток, а залежну логіку виносьте в else.",
+        "Для перекидання винятку зі збереженням першопричини використовуйте raise CustomError(\"...\") from err."
+      ],
+      "promptNotes": "EAFP vs LBYL, never use bare except: (catches KeyboardInterrupt/SystemExit), catch specific exceptions (ValueError/KeyError), try/except/else/finally, exception chaining raise ... from err."
+    },
+    {
+      "id": "py-10-oop-properties-dunder",
+      "title": "10. ООП у Python: @property та магічні (dunder) методи",
+      "summary": "Замість Java-подібних get_x/set_x у Python починають із публічних атрибутів, а за потреби валідації додають @property без зміни зовнішнього API. Перевизначайте __repr__ (для розробника/дебагу) і __str__ (для користувача).",
+      "badCode": "class BankAccount:\n    def __init__(self, balance):\n        self._balance = balance\n    def get_balance(self): return self._balance\n    def set_balance(self, v):\n        if v < 0: raise ValueError()\n        self._balance = v",
+      "goodCode": "class BankAccount:\n    def __init__(self, balance: float) -> None:\n        self.balance = balance\n    @property\n    def balance(self) -> float:\n        return self._balance\n    @balance.setter\n    def balance(self, value: float) -> None:\n        if value < 0:\n            raise ValueError(\"Balance cannot be negative\")\n        self._balance = value",
+      "traps": [
+        "Атрибут класу (оголошений поза __init__) спільний для ВСІХ екземплярів — змінюваний список на рівні класу спричинить витік даних між об'єктами!",
+        "Якщо перевизначено __eq__ без __hash__, Python автоматично встановлює __hash__ = None (об'єкт стає нехешованим).",
+        "Одне підкреслення _attr означає «внутрішній за домовленістю», а подвійне __attr вмикає name mangling (_Class__attr)."
+      ],
+      "promptNotes": "Pythonic OOP, @property over getters/setters, class attributes vs instance attributes mutable shared state bug, __repr__ vs __str__, __eq__ sets __hash__ = None, _protected vs __name_mangling."
+    },
+    {
+      "id": "py-11-inheritance-super-composition",
+      "title": "11. Наслідування, super(), MRO та композиція",
+      "summary": "Викликайте методи базового класу через super() (а не Base.__init__(self)), щоб коректно працював порядок пошуку MRO (C3-лінеаризація) при множинному наслідуванні. Віддавайте перевагу композиції та duck typing (Protocol) над глибокими ієрархіями.",
+      "badCode": "class Admin(User):\n    def __init__(self, name, level):\n        User.__init__(self, name)\n        self.level = level",
+      "goodCode": "class Admin(User):\n    def __init__(self, name: str, level: int) -> None:\n        super().__init__(name)\n        self.level = level",
+      "traps": [
+        "Замість жорсткої перевірки type(x) == Animal використовуйте isinstance(x, Animal), що враховує підкласи.",
+        "У множинному наслідуванні (diamond problem) прямий виклик Base.__init__ запускає ініціалізатор спільного предка двічі, а super() — рівно один раз.",
+        "Структурну типізацію (duck typing) у сучасних анотаціях описують через typing.Protocol."
+      ],
+      "promptNotes": "super() vs direct Base.__init__ call, MRO C3 linearization diamond problem, isinstance() vs type(x) == T, composition over inheritance, duck typing and typing.Protocol."
+    },
+    {
+      "id": "py-12-dataclasses-typing",
+      "title": "12. @dataclass, Enum та сучасні анотації типів (Python 3.10+)",
+      "summary": "Декоратор @dataclass автоматично генерує __init__, __repr__ та __eq__ (а з frozen=True робить об'єкт незмінним і хешованим). Використовуйте сучасний синтаксис типів list[int], dict[str, int], str | None замість застарілих List/Optional.",
+      "badCode": "from typing import List, Optional\nclass Task:\n    def __init__(self, title: str, tags: Optional[List[str]] = None):\n        self.title = title\n        self.tags = tags if tags is not None else []",
+      "goodCode": "from dataclasses import dataclass, field\n\n@dataclass\nclass Task:\n    title: str\n    tags: list[str] = field(default_factory=list)",
+      "traps": [
+        "У @dataclass не можна писати tags: list[str] = [] — Python викине ValueError; використовуйте field(default_factory=list).",
+        "Type hints у Python НЕ перевіряються під час виконання — для перевірки запускайте mypy або pyright.",
+        "Параметр slots=True (Python 3.10+) у @dataclass економить пам'ять і пришвидшує доступ до атрибутів."
+      ],
+      "promptNotes": "@dataclass (frozen=True, slots=True), field(default_factory=list) for mutable defaults, Python 3.10+ PEP 585/604 type hints (list[int], str | None), type hints not enforced at runtime (mypy/pyright), Enum."
+    },
+    {
+      "id": "py-13-decorators-functools",
+      "title": "13. Декоратори, функції вищого порядку та @functools.wraps",
+      "summary": "Декоратор — це функція, яка обгортає іншу функцію для додавання логіки (логування, кешування, перевірки прав) без зміни її тіла. Усередині декоратора завжди застосовуйте @functools.wraps(func), щоб зберегти __name__ і __doc__.",
+      "badCode": "def log_call(func):\n    def wrapper(*args, **kwargs):\n        print(func.__name__)\n        return func(*args, **kwargs)\n    return wrapper",
+      "goodCode": "from functools import wraps\n\ndef log_call(func):\n    @wraps(func)\n    def wrapper(*args, **kwargs):\n        print(func.__name__)\n        return func(*args, **kwargs)\n    return wrapper",
+      "traps": [
+        "Без @wraps(func) ім'я задекорованої функції стає 'wrapper', а її docstring і метадані губляться.",
+        "Для мемоїзації чистих функцій не пишіть власний кеш-словник — використовуйте вбудований @functools.lru_cache або @functools.cache.",
+        "Кешування методів через @lru_cache на екземплярі тримає посилання на self і може заважати збирачу сміття."
+      ],
+      "promptNotes": "Python decorators, @functools.wraps preserving __name__ and __doc__, *args/**kwargs forwarding, @functools.cache / @lru_cache memoization."
+    },
+    {
+      "id": "py-14-modules-testing-pep8",
+      "title": "14. Структура модулів (__main__), pytest та іменування PEP 8",
+      "summary": "Код верхнього рівня модуля виконується при кожному import — завжди ховайте точку входу під if __name__ == \"__main__\":. Дотримуйтесь PEP 8 (snake_case для змінних/функцій, PascalCase для класів, UPPER_SNAKE_CASE для констант) та пишіть тести на pytest.",
+      "badCode": "from math import *\ndef CalcArea(R):\n    return pi * R * R\nprint(CalcArea(5))",
+      "goodCode": "import math\n\ndef calc_area(radius: float) -> float:\n    return math.pi * radius * radius\n\nif __name__ == \"__main__\":\n    print(calc_area(5))",
+      "traps": [
+        "from module import * засмічує простір імен і приховує, звідки взялася функція — імпортуйте явно.",
+        "Без if __name__ == \"__main__\": імпорт вашого файлу в pytest або інший скрипт запустить побічні ефекти й I/O.",
+        "Не використовуйте assert для валідації вхідних даних у продакшн-коді: запуск із python -O повністю вимикає всі assert."
+      ],
+      "promptNotes": "if __name__ == '__main__': guard, avoiding wildcard import *, PEP 8 naming (snake_case, CapWords, UPPER_SNAKE_CASE), pytest unit testing, assert disabled under python -O (use raise ValueError)."
     }
   ],
   "flashcards": [
     {
-      "id": "py-fc-1",
+      "id": "py-fc-01",
       "topic": "Функції",
-      "frontTitle": "Чому список [] як значення параметра за замовчуванням — класичний баг?",
+      "frontTitle": "Чому список [] як аргумент за замовчуванням — класичний баг?",
       "frontCode": "def append_log(msg, logs=[]):\n    logs.append(msg)\n    return logs",
-      "backTitle": "Використовуйте None і створюйте новий список усередині",
+      "backTitle": "Ставте None і створюйте новий список усередині функції",
       "backCode": "def append_log(msg, logs=None):\n    if logs is None:\n        logs = []\n    logs.append(msg)\n    return logs",
-      "explanation": "Об'єкт за замовчуванням створюється лише один раз під час оголошення функції й спільний для всіх подальших викликів."
+      "explanation": "Об'єкт за замовчуванням створюється один раз при визначенні def і спільний для всіх викликів."
     },
     {
-      "id": "py-fc-2",
+      "id": "py-fc-02",
       "topic": "Ітерація",
-      "frontTitle": "Як отримати індекс та елемент списку ідіоматично?",
+      "frontTitle": "Як ідіоматично отримати індекс та елемент списку?",
       "frontCode": "for i in range(len(items)):\n    print(i, items[i])",
       "backTitle": "Використовуйте enumerate(items)",
       "backCode": "for i, item in enumerate(items):\n    print(i, item)",
-      "explanation": "enumerate() чистіший, коротший і працює з будь-якими ітераторами, а не лише зі списками."
+      "explanation": "enumerate() чистіший, коротший і працює з будь-якими ітераторами."
     },
     {
-      "id": "py-fc-3",
+      "id": "py-fc-03",
       "topic": "None",
       "frontTitle": "Як за PEP 8 перевіряти значення на None?",
       "frontCode": "if result == None:\n    return 0",
       "backTitle": "Завжди використовуйте is None / is not None",
       "backCode": "if result is None:\n    return 0",
-      "explanation": "None є синглтоном, а користувацький клас може перевизначити __eq__ і зламати порівняння через ==."
+      "explanation": "None є синглтоном, а користувацький __eq__ може зламати порівняння через ==."
     },
     {
-      "id": "py-fc-4",
+      "id": "py-fc-04",
       "topic": "Винятки",
-      "frontTitle": "Чому не можна писати порожній except: без типу винятку?",
+      "frontTitle": "Чому не можна писати порожній except: без класу винятку?",
       "frontCode": "try:\n    val = int(raw)\nexcept:\n    val = 0",
-      "backTitle": "Вказуйте конкретний тип винятку: except ValueError:",
+      "backTitle": "Вказуйте конкретний тип: except ValueError:",
       "backCode": "try:\n    val = int(raw)\nexcept ValueError:\n    val = 0",
-      "explanation": "Голий except: перехоплює навіть Ctrl+C (KeyboardInterrupt) і приховує помилки на кшталт NameError."
+      "explanation": "Голий except: перехоплює навіть Ctrl+C (KeyboardInterrupt) і ховає баги на кшталт NameError."
     },
     {
-      "id": "py-fc-5",
+      "id": "py-fc-05",
       "topic": "Пам'ять",
-      "frontTitle": "Як підрахувати суму квадратів мільйона чисел без створення проміжного списку?",
+      "frontTitle": "Як підрахувати суму квадратів мільйона чисел без зайвого списку в RAM?",
       "frontCode": "total = sum([x * x for x in range(1_000_000)])",
       "backTitle": "Передайте генераторний вираз без квадратних дужок",
       "backCode": "total = sum(x * x for x in range(1_000_000))",
-      "explanation": "Генератор обчислює елементи по одному (O(1) пам'яті), тоді як list comprehension одразу виділяє пам'ять під увесь список."
+      "explanation": "Генератор обчислює елементи по одному за O(1) пам'яті."
     },
     {
-      "id": "py-fc-6",
+      "id": "py-fc-06",
       "topic": "Словники",
-      "frontTitle": "Як безпечно зчитати значення зі словника з дефолтом?",
+      "frontTitle": "Як безпечно зчитати ключ зі словника зі значенням за замовчуванням?",
       "frontCode": "if key in config:\n    timeout = config[key]\nelse:\n    timeout = 30",
       "backTitle": "Використовуйте config.get(key, 30)",
       "backCode": "timeout = config.get(key, 30)",
-      "explanation": "Метод get() робить пошук за один хеш-доступ і виглядає лаконічно."
+      "explanation": "get() робить один пошук і скорочує 4 рядки до одного."
+    },
+    {
+      "id": "py-fc-07",
+      "topic": "Матриці",
+      "frontTitle": "Яка пастка прихована у створенні матриці через [[0] * 3] * 3?",
+      "frontCode": "m = [[0] * 3] * 3\nm[0][0] = 9\nprint(m)",
+      "backTitle": "Усі 3 рядки — посилання на ОДИН список; виведе [[9, 0, 0], [9, 0, 0], [9, 0, 0]]",
+      "backCode": "m = [[0] * 3 for _ in range(3)]",
+      "explanation": "Comprehension створює окремий незалежний внутрішній список на кожній ітерації."
+    },
+    {
+      "id": "py-fc-08",
+      "topic": "Істина (PEP 8)",
+      "frontTitle": "Як за PEP 8 перевірити, що список або рядок порожні?",
+      "frontCode": "if len(items) == 0:\n    return",
+      "backTitle": "Використовуйте truthiness: if not items:",
+      "backCode": "if not items:\n    return",
+      "explanation": "Порожні послідовності в Python обчислюються як False, що робить перевірку короткою й універсальною."
+    },
+    {
+      "id": "py-fc-09",
+      "topic": "Рядки",
+      "frontTitle": "Чому s = \"foobar\".strip(\"foo\") повертає \"bar\", а \"foot\".strip(\"foo\") повертає \"t\"?",
+      "frontCode": "name = \"test_data.py\".strip(\"test_\")",
+      "backTitle": "strip() видаляє НАБІР символів; для префікса використовуйте removeprefix()",
+      "backCode": "name = \"test_data.py\".removeprefix(\"test_\")",
+      "explanation": "strip('test_') видалить також літери 't', 'e', 's' із початку чи кінця слова, а removeprefix прибирає точний префікс."
+    },
+    {
+      "id": "py-fc-10",
+      "topic": "Файли",
+      "frontTitle": "Що не так із відкриттям файлу без with та encoding?",
+      "frontCode": "f = open(\"notes.txt\")\ntext = f.read()\nf.close()",
+      "backTitle": "Використовуйте with open(..., encoding=\"utf-8\") або pathlib.Path.read_text",
+      "backCode": "with open(\"notes.txt\", encoding=\"utf-8\") as f:\n    text = f.read()",
+      "explanation": "with гарантовано закриє файл при винятку, а encoding='utf-8' захистить від помилок кодування на Windows."
+    },
+    {
+      "id": "py-fc-11",
+      "topic": "ООП",
+      "frontTitle": "Чому оголошення items = [] на рівні класу — баг?",
+      "frontCode": "class Cart:\n    items = []\n    def add(self, x): self.items.append(x)",
+      "backTitle": "Атрибут класу спільний для всіх екземплярів — створюйте self.items у __init__",
+      "backCode": "class Cart:\n    def __init__(self):\n        self.items = []",
+      "explanation": "Додавання товару в один кошик Cart() додасть його в усі інші екземпляри Cart."
+    },
+    {
+      "id": "py-fc-12",
+      "topic": "Dataclasses",
+      "frontTitle": "Як правильно задати порожній список за замовчуванням у @dataclass?",
+      "frontCode": "@dataclass\nclass Node:\n    children: list[int] = []",
+      "backTitle": "Використовуйте field(default_factory=list)",
+      "backCode": "@dataclass\nclass Node:\n    children: list[int] = field(default_factory=list)",
+      "explanation": "@dataclass спеціально забороняє змінювані значення за замовчуванням і вимагає фабрику."
+    },
+    {
+      "id": "py-fc-13",
+      "topic": "Декоратори",
+      "frontTitle": "Навіщо додавати @functools.wraps(func) усередині власного декоратора?",
+      "frontCode": "def trace(fn):\n    def wrapper(*a, **kw): return fn(*a, **kw)\n    return wrapper",
+      "backTitle": "Щоб зберегти оригінальні __name__, __doc__ та сигнатуру функції",
+      "backCode": "def trace(fn):\n    @wraps(fn)\n    def wrapper(*a, **kw): return fn(*a, **kw)\n    return wrapper",
+      "explanation": "Без @wraps усі задекоровані функції матимуть ім'я 'wrapper', що ламає дебаг і документацію."
+    },
+    {
+      "id": "py-fc-14",
+      "topic": "Замикання",
+      "frontTitle": "Що виведе [f() for f in [lambda: i for i in range(3)]]?",
+      "frontCode": "funcs = [lambda: i for i in range(3)]\nprint([f() for f in funcs])",
+      "backTitle": "[2, 2, 2] через пізнє зв'язування; фіксуйте значення через lambda i=i: i",
+      "backCode": "funcs = [lambda i=i: i for i in range(3)]",
+      "explanation": "Усі лямбди посилаються на одну змінну циклу i, яка після циклу дорівнює 2."
+    },
+    {
+      "id": "py-fc-15",
+      "topic": "Колекції",
+      "frontTitle": "Чому list.pop(0) погано підходить для черги FIFO?",
+      "frontCode": "while queue:\n    task = queue.pop(0)",
+      "backTitle": "list.pop(0) працює за O(N) — використовуйте collections.deque.popleft() за O(1)",
+      "backCode": "from collections import deque\nqueue = deque(tasks)\ntask = queue.popleft()",
+      "explanation": "Видалення першого елемента списку вимагає зсуву всіх інших елементів у пам'яті."
+    },
+    {
+      "id": "py-fc-16",
+      "topic": "Перевірка типів",
+      "frontTitle": "Чому isinstance(obj, Animal) кращий за type(obj) == Animal?",
+      "frontCode": "if type(pet) == Animal:\n    pet.speak()",
+      "backTitle": "isinstance() враховує підкласи (наслідування)",
+      "backCode": "if isinstance(pet, Animal):\n    pet.speak()",
+      "explanation": "Для екземпляра Dog(Animal) перевірка type(pet) == Animal поверне False."
+    },
+    {
+      "id": "py-fc-17",
+      "topic": "Рядки",
+      "frontTitle": "Як ефективно з'єднати список рядків у один текст?",
+      "frontCode": "out = \"\"\nfor line in lines:\n    out += line + \"\\n\"",
+      "backTitle": "Використовуйте \"\\n\".join(lines)",
+      "backCode": "out = \"\\n\".join(lines)",
+      "explanation": "join() обчислює фінальний розмір заздалегідь і виконується за O(N) без зайвих копій."
+    },
+    {
+      "id": "py-fc-18",
+      "topic": "Копіювання",
+      "frontTitle": "Чи створює b = a.copy() повністю незалежну копію списку списків?",
+      "frontCode": "a = [[1, 2], [3, 4]]\nb = a.copy()\nb[0].append(99)",
+      "backTitle": "Ні — .copy() поверхневий (a[0] теж зміниться); потрібен copy.deepcopy(a)",
+      "backCode": "import copy\nb = copy.deepcopy(a)",
+      "explanation": "Поверхнева копія клонує лише зовнішній список, залишаючи посилання на ті самі вкладені об'єкти."
+    },
+    {
+      "id": "py-fc-19",
+      "topic": "Винятки",
+      "frontTitle": "Чому не можна використовувати assert для перевірки вхідних даних користувача?",
+      "frontCode": "def withdraw(amount):\n    assert amount > 0",
+      "backTitle": "Прапорець python -O повністю видаляє assert — кидайте ValueError",
+      "backCode": "def withdraw(amount: float) -> None:\n    if amount <= 0:\n        raise ValueError(\"Amount must be positive\")",
+      "explanation": "assert призначений лише для внутрішніх інваріантів розробника та тестів."
+    },
+    {
+      "id": "py-fc-20",
+      "topic": "zip",
+      "frontTitle": "Як захиститися від тихої втрати елементів у zip(), якщо списки різної довжини?",
+      "frontCode": "pairs = list(zip(keys, values))",
+      "backTitle": "Передайте strict=True (Python 3.10+)",
+      "backCode": "pairs = list(zip(keys, values, strict=True))",
+      "explanation": "Із strict=True функція zip() кине ValueError, якщо довжини послідовностей не збігаються."
+    },
+    {
+      "id": "py-fc-21",
+      "topic": "Модулі",
+      "frontTitle": "Навіщо в Python-скриптах пишуть if __name__ == \"__main__\":?",
+      "frontCode": "def solve(): ...\nsolve()",
+      "backTitle": "Щоб код запуску виконувався лише при прямому запуску файлу, а не при його імпорті",
+      "backCode": "if __name__ == \"__main__\":\n    solve()",
+      "explanation": "Коли файл імпортують у тести або інший модуль, __name__ дорівнює імені модуля, а не '__main__'."
+    },
+    {
+      "id": "py-fc-22",
+      "topic": "Область видимості",
+      "frontTitle": "Чому ця функція кине UnboundLocalError?",
+      "frontCode": "count = 0\ndef inc():\n    count += 1",
+      "backTitle": "Присвоєння робить count локальною змінною — повертайте нове значення через параметр",
+      "backCode": "def inc(count: int) -> int:\n    return count + 1",
+      "explanation": "Python визначає локальність змінних на етапі компіляції байткоду функції; краще уникати глобального стану."
+    },
+    {
+      "id": "py-fc-23",
+      "topic": "Генератори",
+      "frontTitle": "Що виведе другий виклик list(gen) для генератора?",
+      "frontCode": "gen = (x * 2 for x in range(3))\nfirst = list(gen)\nsecond = list(gen)",
+      "backTitle": "Порожній список [] — генератор вичерпується за один прохід",
+      "backCode": "values = [x * 2 for x in range(3)]",
+      "explanation": "Якщо дані потрібні кілька разів, матеріалізуйте їх у список або кортеж."
+    },
+    {
+      "id": "py-fc-24",
+      "topic": "Імпорти",
+      "frontTitle": "Чому from module import * вважається антипатерном за PEP 8?",
+      "frontCode": "from os.path import *",
+      "backTitle": "Засмічує простір імен і може непомітно перезаписати інші функції; імпортуйте явно",
+      "backCode": "from pathlib import Path",
+      "explanation": "Явні імпорти роблять залежності прозорими для людини й статичних аналізаторів."
+    },
+    {
+      "id": "py-fc-25",
+      "topic": "Словники",
+      "frontTitle": "Чому список [1, 2] не можна використати як ключ словника?",
+      "frontCode": "cache[[1, 2]] = \"ok\"",
+      "backTitle": "Список змінюваний (unhashable) — використовуйте незмінний кортеж (1, 2)",
+      "backCode": "cache[(1, 2)] = \"ok\"",
+      "explanation": "Ключ словника повинен мати незмінний хеш протягом усього життя в хеш-таблиці."
     }
   ]
 }
