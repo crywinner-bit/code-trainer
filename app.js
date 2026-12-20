@@ -19,9 +19,9 @@ window.CodeDataStore = (function () {
             return cache.get(langId);
         }
 
-        const response = await fetch("data/" + langId + ".json?v=1");
+       const response = await fetch(langId + ".json?v=2");
         if (!response.ok) {
-            throw new Error("Не вдалося завантажити data/" + langId + ".json (" + response.status + ")");
+            throw new Error("Не вдалося завантажити " + langId + ".json (" + response.status + ")");
         }
 
         const data = await response.json();
