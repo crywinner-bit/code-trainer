@@ -1,0 +1,146 @@
+{
+  "language": "cpp",
+  "styleStandard": "C++ Core Guidelines, modern C++17/20, RAII, const-correctness, STL algorithms, zero raw owning new/delete",
+  "guidelineSummary": "Сучасний C++ (C++17/20) базується на C++ Core Guidelines: володіння ресурсами через RAII і розумні вказівники, передача об'єктів за const-посиланням, відсутність сирих new/delete у бізнес-логіці та чітке уникнення Undefined Behavior.",
+  "topics": [
+    {
+      "id": "cpp-raii-smart-pointers",
+      "title": "RAII та розумні вказівники (unique_ptr / shared_ptr)",
+      "summary": "Кожен динамічний ресурс має належати об'єкту на стеку (RAII), деструктор якого гарантовано звільнить пам'ять навіть при винятку. За замовчуванням використовуйте std::make_unique; std::shared_ptr потрібен лише при реальному спільному володінні.",
+      "badCode": "void process() {\n    Widget* w = new Widget();\n    if (!w->validate()) return;\n    w->run();\n    delete w;\n}",
+      "goodCode": "void process() {\n    auto w = std::make_unique<Widget>();\n    if (!w->validate()) return;\n    w->run();\n}",
+      "traps": [
+        "Ранній return або виняток перед delete створює витік пам'яті.",
+        "Не створюйте два окремих shared_ptr з одного сирого вказівника — отримаєте double free.",
+        "Циклічні посилання між shared_ptr розривають через std::weak_ptr."
+      ],
+      "promptNotes": "RAII, std::unique_ptr vs std::shared_ptr vs std::weak_ptr, std::make_unique, memory leaks on early return or exceptions, avoiding raw owning new/delete, non-owning raw pointer or reference as function parameter."
+    },
+    {
+      "id": "cpp-const-references",
+      "title": "const-коректність та передача параметрів",
+      "summary": "Великі об'єкти (std::string, std::vector) передавайте як const T&, а дешеві примітиви (int, double, std::string_view) — за значенням. Методи, які не змінюють стан об'єкта, обов'язково позначайте суфіксом const.",
+      "badCode": "int countWords(std::string text) {\n    return std::count(text.begin(), text.end(), ' ');\n}\n\nclass User {\n    std::string name;\npublic:\n    std::string getName() { return name; }\n};",
+      "goodCode": "std::ptrdiff_t countWords(std::string_view text) {\n    return std::count(text.begin(), text.end(), ' ');\n}\n\nclass User {\n    std::string name;\npublic:\n    const std::string& getName() const { return name; }\n};",
+      "traps": [
+        "Не-const метод не можна викликати на const-об'єкті або const-посиланні.",
+        "std::string_view не володіє пам'яттю: не повертайте string_view на локальний std::string.",
+        "Не пишіть const T& для int — передача за значенням швидша і чистіша."
+      ],
+      "promptNotes": "const-correctness, const member functions, pass-by-value vs pass-by-const-reference, std::string_view dangling pitfall, avoiding accidental deep copies in range-based for loops (const auto&)."
+    },
+    {
+      "id": "cpp-move-rule-of-zero",
+      "title": "Семантика переміщення та Rule of 0 / 5",
+      "summary": "Якщо клас керує ресурсами через STL-контейнери та розумні вказівники, не пишіть власні деструктор і конструктори копіювання/переміщення (Rule of Zero). Якщо ж визначили хоча б один із п'яти спеціальних методів — явно визначте або видаліть (= delete) усі п'ять.",
+      "badCode": "std::vector<int> buildData() {\n    std::vector<int> data = {1, 2, 3};\n    return std::move(data);\n}",
+      "goodCode": "std::vector<int> buildData() {\n    std::vector<int> data = {1, 2, 3};\n    return data;\n}",
+      "traps": [
+        "return std::move(local) заважає оптимізації NRVO (Named Return Value Optimization).",
+        "std::move нічого не переміщує сам по собі — він лише приводить вираз до rvalue-посилання (T&&).",
+        "Об'єкт після std::move лишається у валідному, але невизначеному стані (його можна знищити або перезаписати, але не покладатися на старі значення)."
+      ],
+      "promptNotes": "Rule of Zero, Rule of Five, std::move casts to rvalue without moving, return std::move prevents NRVO/copy elision, moved-from state, noexcept move constructor for std::vector reallocation."
+    },
+    {
+      "id": "cpp-stl-modern-loops",
+      "title": "STL-контейнери, ітератори та сучасні цикли",
+      "summary": "Надавайте перевагу std::vector за замовчуванням, використовуйте range-based for із const auto& та стандартні алгоритми (<algorithm>) замість ручних циклів з індексами.",
+      "badCode": "for (int i = 0; i < items.size(); ++i) {\n    if (items[i] == target) return true;\n}",
+      "goodCode": "return std::find(items.begin(), items.end(), target) != items.end();",
+      "traps": [
+        "Видалення елементів із std::vector під час ітерації інвалідує ітератори (використовуйте erase-remove idiom або std::erase_if у C++20).",
+        "У range-based for запис for (auto x : vec) копіює кожен елемент; для читання пишіть const auto&.",
+        "operator[] у std::map вставляє елемент за замовчуванням, якщо ключа немає — для перевірки використовуйте find() або contains()."
+      ],
+      "promptNotes": "std::vector default container, iterator invalidation on push_back/erase, erase-remove idiom, std::map::operator[] accidental insertion vs find/contains, range-based for const auto&, STL algorithms."
+    },
+    {
+      "id": "cpp-ub-safety",
+      "title": "Undefined Behavior, віртуальний деструктор та безпека типів",
+      "summary": "Поліморфний базовий клас завжди повинен мати virtual ~Base() = default. Уникайте висячих посилань, неініціалізованих локальних змінних, signed overflow та C-style cast.",
+      "badCode": "class Base {\npublic:\n    ~Base() {}\n    virtual void draw() const = 0;\n};\nint x = (int)3.14;",
+      "goodCode": "class Base {\npublic:\n    virtual ~Base() = default;\n    virtual void draw() const = 0;\n};\nint x = static_cast<int>(3.14);",
+      "traps": [
+        "Видалення похідного об'єкта через вказівник на Base без віртуального деструктора — Undefined Behavior.",
+        "Локальні нестатичні примітиви в C++ не обнуляються автоматично.",
+        "Використовуйте override у похідних класах, щоб компілятор зловив помилку в сигнатурі методу."
+      ],
+      "promptNotes": "virtual destructor in polymorphic base classes, override keyword, dangling reference to local variable, uninitialized local variables, static_cast vs C-style cast, nullptr vs NULL/0."
+    }
+  ],
+  "flashcards": [
+    {
+      "id": "cpp-fc-1",
+      "topic": "RAII",
+      "frontTitle": "Як правильно створити ексклюзивний динамічний об'єкт у сучасному C++?",
+      "frontCode": "Node* node = new Node(42);",
+      "backTitle": "Використовуйте std::make_unique<T>",
+      "backCode": "auto node = std::make_unique<Node>(42);",
+      "explanation": "std::make_unique гарантує звільнення пам'яті при виході з області видимості та захищає від витоку при винятках."
+    },
+    {
+      "id": "cpp-fc-2",
+      "topic": "NRVO",
+      "frontTitle": "Чому return std::move(result) для локальної змінної — антипатерн?",
+      "frontCode": "std::string makeName() {\n    std::string s = \"Alice\";\n    return std::move(s);\n}",
+      "backTitle": "Повертайте локальну змінну напряму: return s;",
+      "backCode": "std::string makeName() {\n    std::string s = \"Alice\";\n    return s;\n}",
+      "explanation": "Явний std::move блокує оптимізацію NRVO (elision), тоді як без нього компілятор конструює об'єкт одразу в місці виклику або автоматично переміщує його."
+    },
+    {
+      "id": "cpp-fc-3",
+      "topic": "Поліморфізм",
+      "frontTitle": "Чого критично не вистачає цьому базовому класу?",
+      "frontCode": "class Shape {\npublic:\n    virtual double area() const = 0;\n};",
+      "backTitle": "Віртуального деструктора: virtual ~Shape() = default;",
+      "backCode": "class Shape {\npublic:\n    virtual ~Shape() = default;\n    virtual double area() const = 0;\n};",
+      "explanation": "Без віртуального деструктора видалення похідного класу через вказівник на Shape викликає Undefined Behavior."
+    },
+    {
+      "id": "cpp-fc-4",
+      "topic": "STL",
+      "frontTitle": "Чому перевірка ключа в std::map через m[key] небезпечна?",
+      "frontCode": "if (scores[\"Bob\"] == 0) { ... }",
+      "backTitle": "Використовуйте find() або contains() (C++20)",
+      "backCode": "if (auto it = scores.find(\"Bob\"); it != scores.end()) { ... }",
+      "explanation": "operator[] у std::map створює новий запис зі значенням за замовчуванням, якщо ключа ще не існує."
+    },
+    {
+      "id": "cpp-fc-5",
+      "topic": "Цикли",
+      "frontTitle": "Яка проблема продуктивності є в цьому циклі?",
+      "frontCode": "for (auto name : users) {\n    std::cout << name << '\\n';\n}",
+      "backTitle": "Передавайте елементи за константним посиланням: const auto&",
+      "backCode": "for (const auto& name : users) {\n    std::cout << name << '\\n';\n}",
+      "explanation": "Без амперсанда & на кожній ітерації відбувається глибоке копіювання кожного елемента контейнера."
+    },
+    {
+      "id": "cpp-fc-6",
+      "topic": "Приведення типів",
+      "frontTitle": "Чому C-style cast небажаний у C++?",
+      "frontCode": "double ratio = (double)count / total;",
+      "backTitle": "Використовуйте static_cast<double>(count)",
+      "backCode": "double ratio = static_cast<double>(count) / total;",
+      "explanation": "static_cast перевіряється на етапі компіляції, легко шукається в коді й не знімає випадково const-кваліфікатор."
+    },
+    {
+      "id": "cpp-fc-7",
+      "topic": "Вказівники",
+      "frontTitle": "Чому nullptr кращий за NULL або 0?",
+      "frontCode": "void log(int x);\nvoid log(const char* s);\nlog(NULL);",
+      "backTitle": "Передавайте nullptr для нульового вказівника",
+      "backCode": "log(nullptr);",
+      "explanation": "NULL — це цілочисельний макрос (0), що викликає неоднозначність перевантаження; nullptr має власний тип std::nullptr_t."
+    },
+    {
+      "id": "cpp-fc-8",
+      "topic": "Успадкування",
+      "frontTitle": "Як захиститися від помилки в сигнатурі віртуального методу?",
+      "frontCode": "class Dog : public Animal {\npublic:\n    void speak() { ... }\n};",
+      "backTitle": "Завжди додавайте специфікатор override",
+      "backCode": "class Dog : public Animal {\npublic:\n    void speak() const override { ... }\n};",
+      "explanation": "override змушує компілятор перевірити, чи дійсно метод перевизначає віртуальну функцію базового класу."
+    }
+  ]
+}

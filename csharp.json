@@ -1,0 +1,527 @@
+{
+  "language": "csharp",
+  "styleStandard": "Official Microsoft C# Coding Conventions, modern C# (.NET 8+), PascalCase/camelCase, value vs reference semantics, IDisposable/using, generics over non-generics, SOLID & GRASP, System.Text.Json",
+  "guidelineSummary": "Повний конспект курсу C# (.NET) за 15 лекціями: від архітектури CLR, масивів, властивостей і модифікаторів параметрів до успадкування, інтерфейсів, винятків, GC/IDisposable, узагальнених колекцій, делегатів, серіалізації, GoF, SOLID і GRASP.",
+  "topics": [
+    {
+      "id": "cs-lec-01-dotnet-types",
+      "title": "Лекція 1: Архітектура .NET (CoreCLR, CTS, CLS, BCL) і система типів",
+      "summary": "Платформа .NET об'єднує середовище виконання CoreCLR, базову бібліотеку класів BCL, спільну систему типів CTS (усі типи C# — це псевдоніми типів .NET, наприклад int = System.Int32) та специфікацію міжмовної сумісності CLS.",
+      "badCode": "System.Int32 count = 10;\nSystem.String title = \"Course\";\nobject raw = count;",
+      "goodCode": "int count = 10;\nstring title = \"Course\";\nConsole.WriteLine(count.GetType());",
+      "traps": [
+        "Ключові слова C# (int, string, double) — це лише псевдоніми структур і класів CTS (System.Int32, System.String, System.Double).",
+        "Значущі типи (Value Types: struct, enum, примітиви) наслідують System.ValueType і копіюються за значенням; посилальні (Reference Types: class, array, string, delegate) розміщуються в керованій купі.",
+        "CLS-сумісність вимагає уникати беззнакових типів (uint, ulong) у публічному API бібліотек, які планують викликати з інших .NET-мов."
+      ],
+      "promptNotes": "CoreCLR, CTS (Common Type System), CLS (Common Language Specification), BCL (Base Class Library), C# aliases for CTS types (int vs System.Int32), value types vs reference types, managed heap vs stack."
+    },
+    {
+      "id": "cs-lec-02-arrays-modifiers",
+      "title": "Лекція 2а: Масиви (1D, прямокутні, ступінчасті) та модифікатори доступу",
+      "summary": "Усі масиви в C# є посилальними типами (походять від System.Array) із контролем меж (IndexOutOfRangeException). Прямокутний масив [,] має фіксовану сітку й обходиться одним foreach, а ступінчастий [][] — це масив незалежних одновимірних масивів. Типи верхнього рівня за замовчуванням internal, а члени класу — private.",
+      "badCode": "int[] nums = new int[] { 1, 2, 3 };\nint[,] grid = { { 1, 2 }, { 3, 4 } };\nfor (int i = 0; i < grid.Length; i++)\n    Console.WriteLine(grid[i, 0]);",
+      "goodCode": "int[] nums = { 1, 2, 3 };\nint[,] grid = { { 1, 2 }, { 3, 4 } };\nfor (int i = 0; i < grid.GetLength(0); i++)\n    for (int j = 0; j < grid.GetLength(1); j++)\n        Console.WriteLine(grid[i, j]);",
+      "traps": [
+        "Для прямокутного масиву [,] властивість Length повертає загальну кількість елементів (рядки * стовпці), а не кількість рядків — для вимірів використовуйте GetLength(0) і GetLength(1).",
+        "Для ступінчастого масиву [][] jagged.Length — це кількість рядків, а довжина конкретного рядка — jagged[i].Length; для foreach потрібні два вкладених цикли.",
+        "protected internal — доступ у поточній збірці всім + похідним в інших збірках; private protected — лише похідним класам у поточній збірці."
+      ],
+      "promptNotes": "C# arrays reference type derived from System.Array, IndexOutOfRangeException, rectangular int[,] (Length vs GetLength(0)/GetLength(1), single foreach) vs jagged int[][] (array of arrays), default access modifiers (top-level internal, members private), protected internal vs private protected."
+    },
+    {
+      "id": "cs-lec-02-object-structs-is-as",
+      "title": "Лекція 2б: Оператори is / as, клас Object і структури (struct)",
+      "summary": "Оператор is перевіряє тип (і в сучасному C# одразу виконує приведення з оголошенням змінної), а as повертає посилання цільового типу або null. Базовий клас Object дає ToString(), Equals(), ReferenceEquals(), GetHashCode() і неперевизначуваний GetType(). Структури (struct) є sealed і ефективні для малих (до 16 байт) короткоживучих даних.",
+      "badCode": "if (employee is Person)\n{\n    Person p = (Person)employee;\n    Console.WriteLine(p.Name);\n}",
+      "goodCode": "if (employee is Person person)\n{\n    Console.WriteLine(person.Name);\n}",
+      "traps": [
+        "Для class стандартний Object.Equals порівнює посилання (адреси), а для struct метод Equals перевизначений у ValueType і порівнює значення полів.",
+        "ToString() має повертати рядок, а не друкувати в консоль; Console.WriteLine(obj) викликає ToString() автоматично.",
+        "Змінна struct без оператора new має неініціалізовані поля — звернення до неї до присвоєння полів дасть помилку компіляції.",
+        "Часта упаковка (boxing) структур знищує всю вигоду в продуктивності."
+      ],
+      "promptNotes": "is vs as operators, pattern matching (obj is Person p), System.Object methods (Equals, ReferenceEquals, GetHashCode, GetType cannot be overridden, ToString), ValueType.Equals vs Object.Equals, struct rules (sealed, <=16 bytes, interfaces yes, class inheritance no, new Point() vs uninitialized Point p)."
+    },
+    {
+      "id": "cs-lec-03-properties-indexers",
+      "title": "Лекція 3: Властивості, вирази (=>), автовластивості та індексатори",
+      "summary": "Замість пар методів GetX/SetX у C# використовують властивості (PascalCase) з аксесорами get/set і ключовим словом value. Короткі методи та властивості записують через =>, прості — як автоматичні властивості з прихованим backing field, а індексатор this[int index] дає доступ до об'єкта як до масиву.",
+      "badCode": "class Point\n{\n    int x;\n    public int GetX() { return x; }\n    public void SetX(int value) { x = value; }\n}",
+      "goodCode": "class Point\n{\n    public int X { get; set; }\n    public int Doubled => X * 2;\n}",
+      "traps": [
+        "Рівень доступу окремого аксесора (get або set) може бути лише вужчим за рівень доступу всієї властивості (наприклад, public int Y { set; protected get; }).",
+        "Властивість тільки для читання записується лаконічно без get і return: public int X => x;",
+        "Звичайна властивість може бути static, але оголошувати static індексатор (static this[...]) синтаксично заборонено."
+      ],
+      "promptNotes": "C# encapsulation, properties get/set and value keyword, PascalCase property naming, expression-bodied members (=>), restricted accessor visibility, read-only property (=>), auto-implemented properties backing field, static properties vs forbidden static indexers, indexer syntax this[int index]."
+    },
+    {
+      "id": "cs-lec-04-params-ref-in-out",
+      "title": "Лекція 4а: Передача параметрів (value/reference, ref, in, out, params)",
+      "summary": "За замовчуванням value-типи передаються копією значення, а reference-типи — копією посилання (тому зміни полів об'єкта чи елементів масиву зберігаються). Модифікатори ref, in та out передають параметр за посиланням і мають дублюватися при виклику; params дозволяє передавати довільну кількість аргументів.",
+      "badCode": "int result = 0;\nTryParseScore(input, ref result);\n\nvoid ReadBigStruct(Matrix4x4 matrix)\n{\n    Console.WriteLine(matrix.M11);\n}",
+      "goodCode": "TryParseScore(input, out int result);\n\nvoid ReadBigStruct(in Matrix4x4 matrix)\n{\n    Console.WriteLine(matrix.M11);\n}",
+      "traps": [
+        "ref вимагає ініціалізації змінної ДО виклику, але не зобов'язує змінювати її в методі.",
+        "out НЕ вимагає ініціалізації до виклику (можна писати out var x), але забороняє читати параметр у методі до присвоєння йому значення.",
+        "in передає великі структури без копіювання лише для читання; для посилального типу in забороняє перепризначати саме посилання, але НЕ захищає його внутрішні поля від змін.",
+        "Зміни елементів тимчасового масиву, створеного для params, не впливають на окремі передані змінні."
+      ],
+      "promptNotes": "Passing value vs reference types by value, ref (must init before call), out (must assign inside method before read, inline out var), in (readonly ref for large structs, ref type fields still mutable), params temporary array."
+    },
+    {
+      "id": "cs-lec-04-const-readonly-static",
+      "title": "Лекція 4б: const vs readonly, ініціалізація полів і статичний конструктор",
+      "summary": "const — константа часу компіляції (неявно static, підставляється напряму в код, може бути лише примітивом, рядком або null). readonly — поле часу виконання, яке задається при оголошенні або в конструкторі. Статичний конструктор не має параметрів і модифікатора доступу та виконується CLR один раз.",
+      "badCode": "class Config\n{\n    public static const double Tax = 0.2;\n    public int Count = 9;\n    public Config(int count) => Count = count;\n    static Config() { }\n}",
+      "goodCode": "class Config\n{\n    public static readonly double Tax = 0.2;\n    public int Count;\n    public Config(int count) => Count = count;\n}",
+      "traps": [
+        "Писати static const — помилка компіляції, бо const уже неявно статична; readonly не можна використовувати для локальних змінних.",
+        "Зміна значення public const у бібліотеці потребує перекомпіляції всіх залежних збірок (бо значення вшивається в IL), тому для публічних констант безпечніше static readonly.",
+        "Зайва ініціалізація поля (int i = 9), якщо конструктор усе одно його перезаписує, дублює присвоєння в MSIL кожного конструктора.",
+        "Порожній або непотрібний статичний конструктор прибирає оптимізаційний прапорець beforefieldinit у MSIL."
+      ],
+      "promptNotes": "const vs readonly (compile-time vs runtime, implicitly static, versioning problem, local variables), default field zero-initialization and MSIL overhead of redundant field initializers, static members (no this), static constructor rules and MSIL beforefieldinit flag."
+    },
+    {
+      "id": "cs-lec-05-inheritance-strings",
+      "title": "Лекція 5: Наслідування, поліморфізм (virtual/override/new), abstract, sealed і String",
+      "summary": "C# підтримує одиничне наслідування класів. Справжній поліморфізм працює через зв'язку virtual/abstract + override; ключове слово new лише приховує метод базового класу і ламає поліморфізм. String — незмінний sealed посилальний тип із пулом інтернування та перевизначеним ==; для частих змін використовуйте StringBuilder.",
+      "badCode": "class Person { public virtual void Show() => Console.WriteLine(\"Person\"); }\nclass Student : Person { public new void Show() => Console.WriteLine(\"Student\"); }\nPerson p = new Student();\np.Show();",
+      "goodCode": "class Person { public virtual void Show() => Console.WriteLine(\"Person\"); }\nclass Student : Person { public override void Show() => Console.WriteLine(\"Student\"); }\nPerson p = new Student();\np.Show();",
+      "traps": [
+        "При приховуванні через new виклик через посилання базового типу (Person p = new Student(); p.Show();) викличе метод базового класу Person.",
+        "sealed class забороняє наслідування класу, а sealed override забороняє подальше перевизначення конкретного методу в нащадках.",
+        "Ланцюжок конструкторів через : this(...) та : base(...) завжди спершу виконує викликаний/базовий конструктор, а вже потім тіло поточного.",
+        "Рядок не можна змінити за індексом (str[0] = 'A' — помилка), а однакові рядкові літерали посилаються на один об'єкт у пулі інтернування (String.IsInterned / String.Intern); verbatim-рядки @\"...\" вимикають escape-послідовності."
+      ],
+      "promptNotes": "sealed class, sealed override, abstract class/methods/properties, this(...) and base(...) constructor chaining, virtual/override polymorphism vs new method hiding, String immutability, sealed String, StringBuilder, string interning (Intern/IsInterned), verbatim strings (@)."
+    },
+    {
+      "id": "cs-lec-06-operators-extensions",
+      "title": "Лекція 6: Перевантаження операторів, implicit/explicit і методи розширення",
+      "summary": "Оператори в C# перевантажуються як public static методи без ref/out і не дозволяють змінювати пріоритет або перевантажувати =. Оператори порівняння реалізуються симетричними парами, а implicit/explicit задають неявне та явне приведення типів. Методи розширення додають функціональність навіть до sealed-класів через static клас і параметр this.",
+      "badCode": "public static bool operator ==(Point a, Point b) => a.X == b.X && a.Y == b.Y;\npublic static bool operator !=(Point a, Point b) => a.X != b.X || a.Y != b.Y;",
+      "goodCode": "public static bool operator ==(Point a, Point b) => a.X == b.X && a.Y == b.Y;\npublic static bool operator !=(Point a, Point b) => !(a == b);",
+      "traps": [
+        "Оператори ==/!=, </>, <=/>= обов'язково перевантажуються парами; у доброму стилі != викликає !(a == b), а також перевизначаються Equals і GetHashCode.",
+        "Префіксний і постфіксний ++ мають одну сигнатуру operator ++(Point p) — компілятор сам розрізняє порядок за контекстом; оператор не повинен мутувати переданий аргумент.",
+        "explicit operator вимагає явного приведення типу (int)obj, інакше буде помилка компіляції; implicit викликається автоматично.",
+        "Методи розширення оголошуються лише в неузагальненому статичному класі з модифікатором this перед першим параметром; власний метод класу завжди має пріоритет над методом розширення."
+      ],
+      "promptNotes": "C# operator overloading rules (public static, no ref/out, no =, symmetric pairs ==/!=, </>, <=/>=, single ++ signature for prefix/postfix, MSIL op_ names), implicit vs explicit conversion operators, extension methods (non-generic static class, static method, this first parameter, lookup priority)."
+    },
+    {
+      "id": "cs-lec-07-enums-generics",
+      "title": "Лекція 7: Перерахування (enum) та узагальнені класи й методи (Generics)",
+      "summary": "enum — це значущий тип (походить від System.Enum) для іменованих цілочисельних констант (за замовчуванням int, починаючи з 0). Узагальнені класи Point<T> і методи Swap<T> замінюють дублювання коду для різних типів, використовуючи default для початкових значень.",
+      "badCode": "for (var g = Grades.F; g <= Grades.A; g++)\n{\n    Console.WriteLine(g);\n}",
+      "goodCode": "foreach (var g in Enum.GetValues(typeof(Grades)))\n{\n    Console.WriteLine(g);\n}",
+      "traps": [
+        "Між enum і int немає неявного перетворення — потрібне явне приведення; при цьому (Simafor)33 скомпілюється без помилки й збереже число 33.",
+        "Цикл for по enum ламається, якщо значення констант ідуть не підряд — безпечніше обходити через Enum.GetValues.",
+        "Узагальнений клас створює окремий набір статичних полів для кожного конкретного типу-параметра: Point<int>.Count і Point<string>.Count — це різні змінні.",
+        "Пряма арифметика (a + b) над типом T не компілюється без обмежень; обхід через (dynamic) переносить перевірку помилок у runtime (кидає виняток на недопустимих операціях, як-от віднімання string)."
+      ],
+      "promptNotes": "enum value type derived from System.Enum, underlying integer types, explicit cast to/from int, invalid cast value allowed, Enum.GetValues/GetName/GetNames, extension methods for enum, generic classes/methods, default keyword, separate static fields per closed generic type, dynamic arithmetic runtime exception."
+    },
+    {
+      "id": "cs-lec-08-interfaces",
+      "title": "Лекція 8: Інтерфейси, IComparable / IComparer та явна реалізація",
+      "summary": "Інтерфейс задає контракт поведінки (може містити методи, властивості, індексатори, події та default-реалізацію, але не поля). Клас наслідує максимум один базовий клас і довільну кількість інтерфейсів. IComparable<T> задає стандартне сортування, IComparer<T> — додаткові критерії, а явна реалізація вирішує конфлікти імен.",
+      "badCode": "class Car : IComparable\n{\n    public string Name { get; set; }\n    public int CompareTo(object obj) => Name.CompareTo(((Car)obj).Name);\n}",
+      "goodCode": "class Car : IComparable<Car>\n{\n    public string Name { get; set; }\n    public int CompareTo(Car? other) => other is null ? 1 : string.Compare(Name, other.Name, StringComparison.Ordinal);\n}",
+      "traps": [
+        "В оголошенні класу базовий клас завжди стоїть ПЕРШИМ, а інтерфейси перелічуються після нього: class Child : Base, I1, I2 (зворотний порядок — помилка компіляції).",
+        "Виклик Array.Sort(arr) для користувацького класу без IComparable кидає InvalidOperationException у runtime.",
+        "Узагальнені IComparable<T> і IComparer<T> кращі за неузагальнені, бо уникають приведення object і boxing.",
+        "Члени при явній реалізації інтерфейсу (void IMy1.F1()) неявно private — викликати їх можна лише через змінну або приведення до типу інтерфейсу."
+      ],
+      "promptNotes": "C# interfaces (no instance fields, default implementations, base class must come before interfaces in declaration), Array.Sort requiring IComparable/IComparable<T> (CompareTo returns <0, 0, >0), IComparer<T> for multi-field sorting, explicit interface implementation (implicitly private, invoked via interface cast)."
+    },
+    {
+      "id": "cs-lec-09-exceptions",
+      "title": "Лекція 9: Винятки (try/catch/finally, throw, фільтри when, власні Exception)",
+      "summary": "Усі винятки походять від System.Exception. Блоки catch розташовують від конкретних (похідних) до базового Exception; блок finally виконується завжди (крім примусового завершення процесу через Environment.Exit). Фільтри catch (...) when (умова) дозволяють гнучко відсіювати обробку без перекидання винятку.",
+      "badCode": "try { result = Divide(a, b); }\ncatch (Exception ex) { Log(ex); throw ex; }\ncatch (DivideByZeroException) { result = 0; }",
+      "goodCode": "try { result = Divide(a, b); }\ncatch (DivideByZeroException) when (a == 8) { result = 0; }\ncatch (DivideByZeroException ex)\n{\n    Log(ex);\n    throw;\n}",
+      "traps": [
+        "Базовий catch (Exception) перед похідним (DivideByZeroException) робить похідний недосяжним — компілятор видасть помилку.",
+        "Повторний викид через throw; зберігає оригінальний StackTrace, а обгортання у новий виняток має передавати первинний як InnerException: throw new MyException(\"msg\", ex).",
+        "Голий catch { } без параметрів є застарілим і не рекомендований.",
+        "Виклик Environment.Exit(0) усередині try або catch перериває процес миттєво — блок finally у цьому разі НЕ виконується."
+      ],
+      "promptNotes": "System.Exception hierarchy, catch order (derived before base), deprecated bare catch, StackTrace, rethrowing with throw; vs wrapping with InnerException, finally guarantees vs Environment.Exit(0), exception filters catch(...) when (...), custom Exception classes calling base(message)."
+    },
+    {
+      "id": "cs-lec-10-gc-finalization-disposable",
+      "title": "Лекція 10: Збирач сміття (GC), купи SOH/LOH/POH/FOH, фіналізатори та IDisposable",
+      "summary": "GC у .NET ділить об'єкти на покоління (Gen 0, 1, 2) і спеціалізовані купи: SOH, LOH (від 85 000 байт, одразу Gen 2), POH (закріплені об'єкти) і FOH (незмінні вічні об'єкти). Недетермінований фіналізатор (~Class) сповільнює GC і потрібен лише для некерованих ресурсів; для детермінованого звільнення реалізують IDisposable + using.",
+      "badCode": "class ResourceHolder : IDisposable\n{\n    ~ResourceHolder() => Dispose();\n    public void Dispose() { FreeUnmanaged(); }\n}",
+      "goodCode": "class ResourceHolder : IDisposable\n{\n    private bool disposed;\n    ~ResourceHolder() => Dispose();\n    public void Dispose()\n    {\n        if (disposed) return;\n        disposed = true;\n        FreeUnmanaged();\n        GC.SuppressFinalize(this);\n    }\n}",
+      "traps": [
+        "Без GC.SuppressFinalize(this) всередині Dispose() об'єкт усе одно потрапить у чергу фіналізатора і переживе зайвий цикл GC.",
+        "Фіналізатор (~Class) не можна перевизначати як Finalize напряму, він не має модифікатора доступу й параметрів і не повинен звільняти керовані ресурси.",
+        "У MSIL конструкція using розгортається в try/finally з автоматичним викликом Dispose() і працює лише з типами, що реалізують IDisposable.",
+        "Об'єкти в LOH (>= 85 000 байт) за замовчуванням не ущільнюються через високу вартість копіювання; у POH дозволені лише примітивні масиви/структури без посилальних полів."
+      ],
+      "promptNotes": "GC generations (Gen 0, 1, 2), SOH, LOH (>=85000 bytes, Gen 2, LargeObjectHeapCompactionMode), POH (pinned objects avoiding fragmentation), FOH (frozen immutable objects like string literals in .NET 8), finalizer (~Class) non-deterministic vs IDisposable deterministic, GC.SuppressFinalize(this), using compiles to try/finally in MSIL."
+    },
+    {
+      "id": "cs-lec-11-nongeneric-collections",
+      "title": "Лекція 11: Неузагальнені колекції, boxing/unboxing та IEnumerable",
+      "summary": "Колекції простору System.Collections (ArrayList, Hashtable, Stack) зберігають елементи як Object. Це дозволяє змішувати типи в одній колекції, але порушує типобезпеку й спричиняє дорогі операції упаковки (boxing) та розпакування (unboxing) для значущих типів.",
+      "badCode": "ArrayList list = new ArrayList();\nlist.Add(10);\nlist.Add(4.5);\nint first = (int)list[1];",
+      "goodCode": "List<double> list = new List<double> { 10, 4.5 };\ndouble second = list[1];",
+      "traps": [
+        "Boxing копіює value-тип зі стеку в новий об'єкт у керованій купі — подальша зміна оригінальної змінної НЕ змінює упаковане значення в object.",
+        "Unboxing у неточний тип (наприклад, (float)obj, коли всередині упакований int) кидає InvalidCastException.",
+        "Для посилальних типів у ArrayList відбувається швидкий upcasting/downcasting, а не boxing.",
+        "Hashtable вважається застарілою — замість неї використовуйте узагальнений Dictionary<TKey, TValue>."
+      ],
+      "promptNotes": "System.Collections (ArrayList, Hashtable deprecated, SortedList, Stack LIFO Peek/Pop), boxing (value to heap object copy) and unboxing (InvalidCastException on wrong target type), upcasting vs downcasting for classes, IEnumerable/IEnumerator for foreach, Count vs Capacity."
+    },
+    {
+      "id": "cs-lec-12-generic-collections-hashset",
+      "title": "Лекція 12: Узагальнені колекції, HashSet<T> (Equals/GetHashCode) і обмеження where",
+      "summary": "System.Collections.Generic (List<T>, Dictionary<TKey, TValue>, HashSet<T>) забезпечує типобезпеку без boxing. Для коректної роботи HashSet<T> із користувацькими класами обов'язково узгоджено перевизначити Equals() та GetHashCode() через HashCode.Combine. Обмеження where звужують допустимі типи T.",
+      "badCode": "class Box<T> where T : struct, new()\n{\n    public T Value { get; set; }\n}",
+      "goodCode": "class Box<T> where T : class, new()\n{\n    public T Value { get; set; } = new T();\n}",
+      "traps": [
+        "Без перевизначення Equals І GetHashCode колекція HashSet<Point> додасть два об'єкти з однаковими координатами як різні елементи.",
+        "3 правила GetHashCode: жодних змінних (mutable) полів (інакше об'єкт загубиться в buckets), сувора узгодженість із Equals (a.Equals(b) => однакові хеші), достатній мінімум ключів + HashCode.Combine.",
+        "У where T : struct ЗАБОРОНЕНО дописувати new() (бо структури завжди мають конструктор за замовчуванням), а new() завжди ставиться останнім у списку обмежень.",
+        "JIT створює окремий машинний код для кожного value-типу в generics, тоді як reference-типи розділяють спільну реалізацію."
+      ],
+      "promptNotes": "System.Collections.Generic (List<T>, LinkedList<T>, Dictionary, HashSet<T>, SortedSet<T>), JIT specialization for value vs reference types, HashSet buckets & entries and hash collisions, Equals + GetHashCode 3 rules (no mutable fields, Equals consistency, HashCode.Combine), generic constraints where T: class/struct/new()/BaseClass/IInterface (no struct+new(), new() must be last)."
+    },
+    {
+      "id": "cs-lec-13-delegates-lambdas-events",
+      "title": "Лекція 13: Делегати, лямбда-вирази, Action/Func/Predicate/Comparison і події",
+      "summary": "Делегат — це типобезпечний sealed-клас (похідний від MulticastDelegate), що зберігає посилання на один або кілька методів (+=). Замість власних делегатів і застарілих анонімних методів у сучасному C# використовують вбудовані Action, Func, Predicate, Comparison та лямбда-вирази (=>), а для сповіщень — події (event).",
+      "badCode": "delegate bool CheckInt(int x);\nCheckInt isEven = delegate (int x) { return x % 2 == 0; };\nNotify.Invoke(\"Done\");",
+      "goodCode": "Predicate<int> isEven = x => x % 2 == 0;\nNotify?.Invoke(\"Done\");",
+      "traps": [
+        "Виклик порожнього делегата або події без підписників кидає NullReferenceException — завжди викликайте через ?.Invoke(...).",
+        "У multicast-делегаті з повертаємим значенням повертається результат лише ОСТАННЬОГО методу в ланцюжку, а необроблений виняток перериває виклик наступних методів.",
+        "Action повертає void; Func<..., TResult> має тип результату ОСТАННІМ; Predicate<T> повертає bool; Comparison<T> приймає два T і повертає int.",
+        "Контраваріантність (in T) дозволяє передавати делегат базового типу туди, де очікується похідний; коваріантність (out T) працює лише для повертаємого значення; зовнішня змінна в лямбді стає захопленою (closure)."
+      ],
+      "promptNotes": "Delegates (sealed MulticastDelegate, Invoke, multicast += last return wins, NullReferenceException on null delegate -> ?.Invoke), generic delegates covariance (out) & contravariance (in), closures, lambda expressions (=>) over legacy anonymous methods, Action/Func/Predicate/Comparison with Array.Find/List.FindAll/List.Sort, events."
+    },
+    {
+      "id": "cs-lec-14-serialization",
+      "title": "Лекція 14: Серіалізація та десеріалізація (System.Text.Json та XmlSerializer)",
+      "summary": "Серіалізація перетворює об'єкт у послідовність байтів або текст (JSON, XML, бінарні Protobuf/MessagePack). Для сучасних API й швидкості використовуйте System.Text.Json.JsonSerializer; XmlSerializer потрібен лише для інтеграції зі старими XML-системами та має жорсткіші вимоги до структури класу.",
+      "badCode": "class Student\n{\n    public int rating;\n    public string Name { get; set; }\n}\nstring json = JsonSerializer.Serialize(student);",
+      "goodCode": "class Student\n{\n    [JsonInclude]\n    public int rating;\n    public string Name { get; set; }\n}\nstring json = JsonSerializer.Serialize(student);",
+      "traps": [
+        "JsonSerializer за замовчуванням серіалізує ЛИШЕ публічні властивості — поля (навіть public) ігноруються без [JsonInclude] або JsonSerializerOptions { IncludeFields = true }.",
+        "XmlSerializer вимагає public клас, публічний конструктор без параметрів і серіалізує лише public поля та властивості з обома public get/set.",
+        "Для перехоплення подій до/після серіалізації в System.Text.Json реалізують інтерфейси IJsonOnSerializing / IJsonOnSerialized / IJsonOnDeserializing / IJsonOnDeserialized (атрибути [OnSerializing] у XmlSerializer не працюють).",
+        "Невідповідність форматера або пошкоджений потік при десеріалізації викликає виняток (SerializationException / JsonException)."
+      ],
+      "promptNotes": "Serialization/deserialization (JSON, XML, binary Protobuf/MessagePack), XmlSerializer requirements (public class, parameterless ctor, public props with public get/set), System.Text.Json.JsonSerializer (public properties only by default, [JsonInclude], JsonSerializerOptions IncludeFields = true), IJsonOnSerializing/IJsonOnDeserialized callbacks."
+    },
+    {
+      "id": "cs-lec-15-patterns-solid-grasp",
+      "title": "Лекція 15: Патерни проєктування (GoF), принципи SOLID і GRASP",
+      "summary": "Патерни діляться на архітектурні (MVC), проєктування GoF (породжувальні: Singleton, Factory Method, Abstract Factory; структурні: Adapter, Decorator, Facade, Proxy; поведінкові: Strategy, Observer, Command) та ідіоми мови. SOLID і GRASP (Low Coupling + High Cohesion) роблять код підтримуваним і слабко зв'язаним.",
+      "badCode": "public class OrderService\n{\n    private readonly SmtpEmailSender emailSender;\n    public OrderService() => emailSender = new SmtpEmailSender();\n    public void CreateOrder(string email) => emailSender.SendEmail(email, \"OK\");\n}",
+      "goodCode": "public class OrderService\n{\n    private readonly IEmailSender emailSender;\n    public OrderService(IEmailSender emailSender) => this.emailSender = emailSender;\n    public void CreateOrder(string email) => emailSender.SendEmail(email, \"OK\");\n}",
+      "traps": [
+        "3 правила Singleton: private конструктор, private static поле екземпляра, public static метод/властивість точки доступу (Object.ReferenceEquals(s1, s2) == true).",
+        "SRP (Single Responsibility): у класу має бути лише одна причина для зміни (одна бізнес-функція/актор), інакше порушується High Cohesion.",
+        "Ознака порушення LSP (Лісков) — перевірка конкретного типу аргументу через is/GetType у методі, що приймає базовий клас.",
+        "DIP та Low Coupling: високорівнева бізнес-логіка не створює низькорівневі залежності через new, а залежить від абстракції (інтерфейсу) через Dependency Injection."
+      ],
+      "promptNotes": "GoF design patterns (Creational: Factory Method, Abstract Factory, Singleton 3 rules; Structural: Adapter, Decorator, Facade, Proxy; Behavioral: Strategy, Observer, Command), SOLID (SRP, OCP, LSP, ISP, DIP), GRASP (Low Coupling via DI & interfaces, High Cohesion vs God Class)."
+    },
+    {
+      "id": "cs-bonus-linq-async-records",
+      "title": "Бонус (сучасний C#): LINQ, async/await та record",
+      "summary": "У промисловому .NET поєднують декларативний LINQ (пам'ятаючи про відкладене виконання), наскрізний async/await без блокування потоків через .Result/.Wait() та незмінні record для DTO із порівнянням за значенням.",
+      "badCode": "public async void LoadUsers()\n{\n    var data = client.GetStringAsync(url).Result;\n    var active = users.Where(u => u.IsActive);\n    if (active.Count() > 0) Process(active);\n}",
+      "goodCode": "public async Task LoadUsersAsync(CancellationToken ct = default)\n{\n    var data = await client.GetStringAsync(url, ct);\n    var active = users.Where(u => u.IsActive).ToList();\n    if (active.Any()) Process(active);\n}",
+      "traps": [
+        ".Result і .Wait() у потоці UI (WinForms/WPF) призводять до deadlock; async void допустимий лише для обробників подій UI.",
+        "Для перевірки наявності елементів у LINQ використовуйте Any(), а не Count() > 0; матеріалізуйте запит через ToList(), якщо обходите його кілька разів.",
+        "record автоматично порівнюється за значенням і підтримує неруйнівне копіювання через with."
+      ],
+      "promptNotes": "Modern C# LINQ deferred execution vs ToList, Any() vs Count() > 0, async Task vs async void, .Result/.Wait() deadlock on UI SynchronizationContext, sealed record value equality."
+    }
+  ],
+  "flashcards": [
+    {
+      "id": "cs-fc-01",
+      "topic": "Лекція 1 • .NET",
+      "frontTitle": "Чим відрізняються int і System.Int32 у C#?",
+      "frontCode": "int a = 5;\nSystem.Int32 b = 5;",
+      "backTitle": "Це один і той самий тип CTS (int — псевдонім System.Int32)",
+      "backCode": "Console.WriteLine(a.GetType() == b.GetType());",
+      "explanation": "Усі базові типи C# відображаються на структури й класи Common Type System (CTS), забезпечуючи сумісність між мовами .NET."
+    },
+    {
+      "id": "cs-fc-02",
+      "topic": "Лекція 2 • Масиви",
+      "frontTitle": "Що поверне matrix.Length для int[,] matrix = new int[2, 3]?",
+      "frontCode": "int[,] matrix = new int[2, 3];\nConsole.WriteLine(matrix.Length);",
+      "backTitle": "6 (загальну кількість елементів), а рядки/стовпці — GetLength(0) і GetLength(1)",
+      "backCode": "int rows = matrix.GetLength(0);\nint cols = matrix.GetLength(1);",
+      "explanation": "Для прямокутного масиву Length = r1 * r2. Щоб отримати розмір конкретного виміру, використовуйте GetLength(n)."
+    },
+    {
+      "id": "cs-fc-03",
+      "topic": "Лекція 2 • Модифікатори",
+      "frontTitle": "Які модифікатори доступу діють за замовчуванням для класу та його поля?",
+      "frontCode": "class Account\n{\n    int balance;\n}",
+      "backTitle": "Для класу верхнього рівня — internal, для поля/методу — private",
+      "backCode": "internal class Account\n{\n    private int balance;\n}",
+      "explanation": "Без явного модифікатора клас видно лише всередині поточної збірки, а його члени — лише всередині самого класу."
+    },
+    {
+      "id": "cs-fc-04",
+      "topic": "Лекція 2 • Object & struct",
+      "frontTitle": "Що виведе p1.Equals(p2) для однакових полів у class проти struct (без перевизначення)?",
+      "frontCode": "Point p1 = new Point(2, 3);\nPoint p2 = new Point(2, 3);\nConsole.WriteLine(p1.Equals(p2));",
+      "backTitle": "Для class — False (посилання), для struct — True (значення)",
+      "backCode": "public override bool Equals(object? obj) =>\n    obj is Point p && X == p.X && Y == p.Y;",
+      "explanation": "У System.ValueType метод Equals вже перевизначений для порівняння полів структур, а в Object порівнюються посилання."
+    },
+    {
+      "id": "cs-fc-05",
+      "topic": "Лекція 2 • is / as",
+      "frontTitle": "Як сучасно поєднати перевірку типу і приведення без подвійного касту?",
+      "frontCode": "if (obj is Employee)\n{\n    Employee emp = (Employee)obj;\n    Console.WriteLine(emp.Company);\n}",
+      "backTitle": "Використовуйте шаблон is із оголошенням змінної",
+      "backCode": "if (obj is Employee emp)\n{\n    Console.WriteLine(emp.Company);\n}",
+      "explanation": "Такий запис виконує перевірку та приведення за одну операцію і обмежує область видимості emp блоком if."
+    },
+    {
+      "id": "cs-fc-06",
+      "topic": "Лекція 3 • Властивості",
+      "frontTitle": "Чому цей код із індексатором не скомпілюється?",
+      "frontCode": "class Buffer\n{\n    static int[] data = new int[5];\n    public static int this[int i] => data[i];\n}",
+      "backTitle": "Статичні індексатори в C# заборонені",
+      "backCode": "public int this[int i] => data[i];",
+      "explanation": "На відміну від звичайних властивостей, індексатор this[...] завжди прив'язаний до екземпляра класу."
+    },
+    {
+      "id": "cs-fc-07",
+      "topic": "Лекція 3 • Властивості",
+      "frontTitle": "Як записати властивість тільки для читання в один рядок (C# 6+)?",
+      "frontCode": "public int Count\n{\n    get { return count; }\n}",
+      "backTitle": "Використовуйте expression-bodied property без get і return",
+      "backCode": "public int Count => count;",
+      "explanation": "Синтаксис => робить read-only властивість компактною й зрозумілою без втрати інкапсуляції."
+    },
+    {
+      "id": "cs-fc-08",
+      "topic": "Лекція 4 • Параметри",
+      "frontTitle": "У чому головна різниця між ref, in та out?",
+      "frontCode": "void F1(ref int a);\nvoid F2(in BigStruct b);\nvoid F3(out int c);",
+      "backTitle": "ref — ініціалізований + змінюваний; in — лише читання; out — присвоїти всередині",
+      "backCode": "F1(ref x);\nF2(in big);\nF3(out var result);",
+      "explanation": "ref вимагає ініціалізації до виклику, out — обов'язкового присвоєння в методі до читання/виходу, in захищає велику структуру від копіювання і змін."
+    },
+    {
+      "id": "cs-fc-09",
+      "topic": "Лекція 4 • const / readonly",
+      "frontTitle": "Чому static const double Pi = 3.14; — помилка компіляції?",
+      "frontCode": "static const double Pi = 3.14;",
+      "backTitle": "const уже неявно статична; для runtime-константи пишіть static readonly",
+      "backCode": "public static readonly double Pi = 3.14;",
+      "explanation": "Явне static із const заборонене. Для публічних констант у бібліотеках краще static readonly, щоб уникнути проблем версіонування."
+    },
+    {
+      "id": "cs-fc-10",
+      "topic": "Лекція 4 • Статика",
+      "frontTitle": "Чому не варто додавати порожній статичний конструктор без потреби?",
+      "frontCode": "class Cache\n{\n    public static int Limit = 100;\n    static Cache() { }\n}",
+      "backTitle": "Він прибирає MSIL-прапорець beforefieldinit і сповільнює доступ до полів",
+      "backCode": "class Cache\n{\n    public static int Limit = 100;\n}",
+      "explanation": "Без явного статичного конструктора CLR оптимізує момент ініціалізації типу завдяки прапорцю beforefieldinit."
+    },
+    {
+      "id": "cs-fc-11",
+      "topic": "Лекція 5 • Поліморфізм",
+      "frontTitle": "Що виведе код при приховуванні методу через new замість override?",
+      "frontCode": "class Base { public virtual void Run() => Console.Write(\"A\"); }\nclass Sub : Base { public new void Run() => Console.Write(\"B\"); }\nBase obj = new Sub();\nobj.Run();",
+      "backTitle": "Виведе A — модифікатор new розриває поліморфізм",
+      "backCode": "class Sub : Base { public override void Run() => Console.Write(\"B\"); }",
+      "explanation": "Через посилання базового типу Base викликається Base.Run(), бо new створює новий метод, а не перевизначає віртуальний."
+    },
+    {
+      "id": "cs-fc-12",
+      "topic": "Лекція 5 • Рядки",
+      "frontTitle": "Чому багаторазова конкатенація string у циклі навантажує GC?",
+      "frontCode": "string s = \"\";\nfor (int i = 0; i < 500; i++) s += i;",
+      "backTitle": "String незмінний — використовуйте StringBuilder",
+      "backCode": "var sb = new StringBuilder();\nfor (int i = 0; i < 500; i++) sb.Append(i);\nstring s = sb.ToString();",
+      "explanation": "Кожна операція += створює новий об'єкт String у купі, залишаючи старий для збирача сміття."
+    },
+    {
+      "id": "cs-fc-13",
+      "topic": "Лекція 6 • Оператори",
+      "frontTitle": "Як правильно реалізувати оператор !=, якщо вже перевантажений == ?",
+      "frontCode": "public static bool operator ==(Point a, Point b) => a.X == b.X && a.Y == b.Y;\npublic static bool operator !=(Point a, Point b) => a.X != b.X || a.Y != b.Y;",
+      "backTitle": "Делегуйте перевірку через заперечення !(a == b)",
+      "backCode": "public static bool operator !=(Point a, Point b) => !(a == b);",
+      "explanation": "Так усувається дублювання логіки й гарантується, що == та != ніколи не розійдуться при зміні полів."
+    },
+    {
+      "id": "cs-fc-14",
+      "topic": "Лекція 6 • Розширення",
+      "frontTitle": "Які 3 вимоги потрібні для створення методу розширення для string?",
+      "frontCode": "class StrExt\n{\n    public int CountChar(string s, char c) => ...;\n}",
+      "backTitle": "Неузагальнений static class, static метод і ключове слово this перед першим параметром",
+      "backCode": "static class StrExt\n{\n    public static int CountChar(this string s, char c) => ...;\n}",
+      "explanation": "Лише тоді метод можна викликати як str.CountChar('a'), розширюючи навіть sealed-типи на кшталт String або StringBuilder."
+    },
+    {
+      "id": "cs-fc-15",
+      "topic": "Лекція 7 • Enum",
+      "frontTitle": "Чи викличе помилку приведення (Simafor)99, якщо константи 99 немає в enum?",
+      "frontCode": "enum Simafor { Red, Green, Yellow }\nSimafor s = (Simafor)99;\nConsole.WriteLine(s);",
+      "backTitle": "Помилки не буде — надрукує 99 (перевіряйте через Enum.IsDefined)",
+      "backCode": "if (Enum.IsDefined(typeof(Simafor), 99)) { ... }",
+      "explanation": "Enum базується на цілочисельному типі, тому явне приведення дозволяє будь-яке число в межах базового типу."
+    },
+    {
+      "id": "cs-fc-16",
+      "topic": "Лекція 7 • Generics",
+      "frontTitle": "Чи поділяють Point<int> і Point<string> одне статичне поле count?",
+      "frontCode": "Point<int>.Count = 5;\nConsole.WriteLine(Point<string>.Count);",
+      "backTitle": "Ні — для кожного типу-параметра створюється окремий набір статичних полів",
+      "backCode": "Point<int>.Count = 5;\nPoint<string>.Count = 0;",
+      "explanation": "Point<int> і Point<string> є різними закритими типами у CLR, кожен зі своїми статичними членами."
+    },
+    {
+      "id": "cs-fc-17",
+      "topic": "Лекція 8 • Інтерфейси",
+      "frontTitle": "Яка синтаксична помилка допущена в заголовку класу?",
+      "frontCode": "class MyChild : IPrintable, MyBase\n{\n    public void Print() { }\n}",
+      "backTitle": "Базовий клас завжди має стояти ПЕРЕД інтерфейсами",
+      "backCode": "class MyChild : MyBase, IPrintable\n{\n    public void Print() { }\n}",
+      "explanation": "У C# при комбінованому успадкуванні першим обов'язково вказується базовий клас, а вже далі список інтерфейсів."
+    },
+    {
+      "id": "cs-fc-18",
+      "topic": "Лекція 8 • Інтерфейси",
+      "frontTitle": "Як викликати метод, реалізований явно (explicit interface implementation)?",
+      "frontCode": "class Doc : I1, I2 { void I1.Save() { } void I2.Save() { } }\nDoc d = new Doc();\nd.Save();",
+      "backTitle": "Через приведення до потрібного інтерфейсу: ((I1)d).Save()",
+      "backCode": "I1 doc = new Doc();\ndoc.Save();",
+      "explanation": "Явно реалізовані члени інтерфейсу є неявно private і недоступні напряму через змінну типу класу."
+    },
+    {
+      "id": "cs-fc-19",
+      "topic": "Лекція 9 • Винятки",
+      "frontTitle": "Чому throw ex; у блоці catch — погана практика?",
+      "frontCode": "catch (IOException ex)\n{\n    Log(ex);\n    throw ex;\n}",
+      "backTitle": "Пишіть просто throw; або передавайте ex як InnerException",
+      "backCode": "catch (IOException ex)\n{\n    Log(ex);\n    throw;\n}",
+      "explanation": "throw ex перезаписує StackTrace поточним рядком, втрачаючи початкову точку виникнення помилки."
+    },
+    {
+      "id": "cs-fc-20",
+      "topic": "Лекція 9 • Винятки",
+      "frontTitle": "У якому випадку блок finally НЕ виконається?",
+      "frontCode": "try { Process(); }\ncatch (Exception) { Environment.Exit(0); }\nfinally { Cleanup(); }",
+      "backTitle": "При негайному завершенні процесу (Environment.Exit / FailFast)",
+      "backCode": "try { Process(); }\ncatch (Exception ex) { Log(ex); }\nfinally { Cleanup(); }",
+      "explanation": "У всіх звичайних сценаріях (включно з return або винятком) finally виконується, але Environment.Exit зупиняє процес миттєво."
+    },
+    {
+      "id": "cs-fc-21",
+      "topic": "Лекція 10 • GC & IDisposable",
+      "frontTitle": "Навіщо викликати GC.SuppressFinalize(this) всередині Dispose()?",
+      "frontCode": "public void Dispose()\n{\n    FreeHandle();\n}",
+      "backTitle": "Щоб прибрати об'єкт із черги фіналізатора після ручного звільнення ресурсів",
+      "backCode": "public void Dispose()\n{\n    FreeHandle();\n    GC.SuppressFinalize(this);\n}",
+      "explanation": "Інакше об'єкт марно потрапить у чергу фіналізації, перейде в наступне покоління GC і буде зібраний лише за два прогони."
+    },
+    {
+      "id": "cs-fc-22",
+      "topic": "Лекція 10 • Купи .NET",
+      "frontTitle": "Куди потрапляє масив розміром понад 85 000 байт у .NET?",
+      "frontCode": "byte[] bigBuffer = new byte[100_000];",
+      "backTitle": "Одразу в LOH (Large Object Heap), що належить до 2-го покоління GC",
+      "backCode": "GCSettings.LargeObjectHeapCompactionMode =\n    GCLargeObjectHeapCompactionMode.CompactOnce;",
+      "explanation": "LOH за замовчуванням не ущільнюється через велику вартість копіювання блоків пам'яті."
+    },
+    {
+      "id": "cs-fc-23",
+      "topic": "Лекція 11 • Boxing",
+      "frontTitle": "Що виведе цей код після зміни змінної i?",
+      "frontCode": "int i = 6;\nobject obj = i;\ni = 77;\nConsole.WriteLine(obj);",
+      "backTitle": "Виведе 6 (boxing створює незалежну копію в купі)",
+      "backCode": "int m = (int)obj;",
+      "explanation": "При упаковці CLR виділяє новий об'єкт у керованій купі й копіює туди значення; подальша зміна i на obj не впливає."
+    },
+    {
+      "id": "cs-fc-24",
+      "topic": "Лекція 12 • HashSet",
+      "frontTitle": "Чому не можна використовувати змінне поле (наприклад, AverageGrade) у GetHashCode()?",
+      "frontCode": "public override int GetHashCode() =>\n    HashCode.Combine(StudentId, AverageGrade);",
+      "backTitle": "Після зміни поля хеш зміниться і HashSet/Dictionary «загубить» об'єкт у старій корзині",
+      "backCode": "public override int GetHashCode() =>\n    HashCode.Combine(StudentId);",
+      "explanation": "Колекція шукатиме об'єкт у новій корзині (bucket), хоча фізично він залишиться в старій — Contains() поверне false."
+    },
+    {
+      "id": "cs-fc-25",
+      "topic": "Лекція 12 • where",
+      "frontTitle": "Чому обмеження where T : struct, new() викликає помилку компіляції?",
+      "frontCode": "class Factory<T> where T : struct, new() { }",
+      "backTitle": "Кожна структура вже має конструктор за замовчуванням — new() тут зайве і заборонене",
+      "backCode": "class Factory<T> where T : struct { }",
+      "explanation": "Обмеження new() потрібне лише для класів (або без struct) і завжди записується останнім у списку обмежень."
+    },
+    {
+      "id": "cs-fc-26",
+      "topic": "Лекція 13 • Делегати",
+      "frontTitle": "Який вбудований делегат обрати для методу bool Check(Point p) та void Log(string s)?",
+      "frontCode": "delegate bool CheckDel(Point p);\ndelegate void LogDel(string s);",
+      "backTitle": "Predicate<Point> (або Func<Point, bool>) та Action<string>",
+      "backCode": "Predicate<Point> check = p => p.X > 10;\nAction<string> log = s => Console.WriteLine(s);",
+      "explanation": "Вбудовані делегати Action, Func, Predicate і Comparison прибирають необхідність оголошувати власні типи делегатів."
+    },
+    {
+      "id": "cs-fc-27",
+      "topic": "Лекція 14 • JSON",
+      "frontTitle": "Чому public int rating; не потрапило у JSON при JsonSerializer.Serialize(student)?",
+      "frontCode": "class Student { public int rating; public string Name { get; set; } }",
+      "backTitle": "System.Text.Json за замовчуванням серіалізує лише public властивості",
+      "backCode": "var options = new JsonSerializerOptions { IncludeFields = true };\nstring json = JsonSerializer.Serialize(student, options);",
+      "explanation": "Для серіалізації полів потрібно або зробити їх властивостями, або додати [JsonInclude] чи опцію IncludeFields = true."
+    },
+    {
+      "id": "cs-fc-28",
+      "topic": "Лекція 15 • Патерни",
+      "frontTitle": "Які 3 обов'язкові елементи реалізації класичного патерна Singleton?",
+      "frontCode": "class Singleton { public Singleton() { } }",
+      "backTitle": "private конструктор, private static поле екземпляра і public static точка доступу",
+      "backCode": "class Singleton\n{\n    private static Singleton? instance;\n    private Singleton() { }\n    public static Singleton GetInstance() => instance ??= new Singleton();\n}",
+      "explanation": "Приватний конструктор забороняє зовнішній new, а статичний метод гарантує єдиний екземпляр у межах застосунку."
+    },
+    {
+      "id": "cs-fc-29",
+      "topic": "Лекція 15 • SOLID & GRASP",
+      "frontTitle": "Які принципи порушує створення залежності через new SmtpEmailSender() у конструкторі сервісу?",
+      "frontCode": "public class OrderService\n{\n    private readonly SmtpEmailSender sender = new SmtpEmailSender();\n}",
+      "backTitle": "DIP (інверсія залежностей) і Low Coupling — передавайте інтерфейс через конструктор",
+      "backCode": "public class OrderService\n{\n    private readonly IEmailSender sender;\n    public OrderService(IEmailSender sender) => this.sender = sender;\n}",
+      "explanation": "Залежність від абстракції IEmailSender дозволяє легко підміняти реалізацію та тестувати бізнес-логіку ізольовано."
+    },
+    {
+      "id": "cs-fc-30",
+      "topic": "Бонус • LINQ & Async",
+      "frontTitle": "Чому .Result у WinForms-методі та Count() > 0 у LINQ — антипатерни?",
+      "frontCode": "var text = client.GetStringAsync(url).Result;\nif (items.Where(x => x > 0).Count() > 0) { ... }",
+      "backTitle": "Використовуйте await у async Task і Any() замість Count() > 0",
+      "backCode": "var text = await client.GetStringAsync(url);\nif (items.Any(x => x > 0)) { ... }",
+      "explanation": ".Result блокує UI-потік і викликає deadlock, а Any() зупиняється на першому елементі замість повного проходу."
+    }
+  ]
+}

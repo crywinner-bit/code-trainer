@@ -1,0 +1,111 @@
+{
+  "language": "rust",
+  "styleStandard": "Rust API Guidelines & Clippy lints, ownership & borrowing without unnecessary .clone(), Option/Result combinators and ?, slice parameters (&str, &[T]), iterators over index loops",
+  "guidelineSummary": "Гарний тон у Rust визначає компілятор і clippy: приймайте зрізи (&str, &[T]) замість &String/&Vec<T>, обробляйте помилки через Result і оператор ? замість .unwrap(), уникайте зайвого .clone() та використовуйте ітератори й pattern matching.",
+  "topics": [
+    {
+      "id": "rust-ownership-borrowing",
+      "title": "Володіння (Ownership), позичання та зрізи",
+      "summary": "У будь-який момент на дані може бути або скільки завгодно незмінних посилань (&T), або рівно одне змінне (&mut T). У параметрах функцій приймайте &str замість &String та &[T] замість &Vec<T>.",
+      "badCode": "fn print_len(s: &String) {\n    println!(\"{}\", s.len());\n}\nfn sum_all(nums: &Vec<i32>) -> i32 {\n    nums.iter().sum()\n}",
+      "goodCode": "fn print_len(s: &str) {\n    println!(\"{}\", s.len());\n}\nfn sum_all(nums: &[i32]) -> i32 {\n    nums.iter().sum()\n}",
+      "traps": [
+        "Передача String за значенням переміщує (move) володіння — подальше використання змінної не скомпілюється.",
+        "&str приймає і String (через Deref coercion), і рядкові літерали, і підрядки без алокацій."
+      ],
+      "promptNotes": "Rust ownership move semantics vs Copy types, borrowing rules (multiple &T XOR one &mut T), Deref coercion accepting &str instead of &String and &[T] instead of &Vec<T>."
+    },
+    {
+      "id": "rust-option-result",
+      "title": "Обробка помилок: Option, Result та оператор ?",
+      "summary": "У Rust немає null і винятків — відсутність значення виражається через Option<T>, а помилка через Result<T, E>. У продакшн-коді уникайте .unwrap(): прокидайте помилку оператором ? або обробляйте через match / unwrap_or.",
+      "badCode": "fn read_port(s: &str) -> u16 {\n    s.trim().parse::<u16>().unwrap()\n}",
+      "goodCode": "fn read_port(s: &str) -> Result<u16, std::num::ParseIntError> {\n    s.trim().parse::<u16>()\n}",
+      "traps": [
+        ".unwrap() на None або Err спричиняє panic! і аварійне завершення потоку/програми.",
+        "Якщо паніка справді очікується при порушенні інваріанта, використовуйте .expect(\"пояснення чому це неможливо\") замість голого .unwrap()."
+      ],
+      "promptNotes": "Option<T> and Result<T, E>, ? error propagation operator, avoiding .unwrap() in production code vs .expect()/unwrap_or/unwrap_or_else, combinators map/and_then."
+    },
+    {
+      "id": "rust-iterators-clippy",
+      "title": "Ітератори, zero-cost абстракції та правила Clippy",
+      "summary": "Ітератори в Rust ліниві й компілюються в код без накладних витрат (часто швидший за індексні цикли, бо уникає перевірок меж). Не викликайте .clone(), якщо достатньо посилання.",
+      "badCode": "let mut evens = Vec::new();\nfor i in 0..nums.len() {\n    if nums[i] % 2 == 0 {\n        evens.push(nums[i]);\n    }\n}",
+      "goodCode": "let evens: Vec<i32> = nums.iter().copied().filter(|n| n % 2 == 0).collect();",
+      "traps": [
+        "for x in vec споживає (move) вектор; для читання пишіть for x in &vec або vec.iter().",
+        "Ітератор не виконує жодної роботи, доки не викликано споживач (.collect(), .sum(), .for_each())."
+      ],
+      "promptNotes": "Rust iterators (.iter(), .iter_mut(), .into_iter()), zero-cost abstractions, avoiding unnecessary .clone(), Clippy idioms (is_empty() instead of len() == 0, if let)."
+    },
+    {
+      "id": "rust-enums-matching",
+      "title": "Enums з даними, match та if let",
+      "summary": "Перелічення в Rust — це повноцінні алгебраїчні типи даних (суми), а match змушує компілятор перевіряти вичерпність усіх варіантів. Якщо цікавий лише один варіант — використовуйте if let.",
+      "badCode": "match maybe_user {\n    Some(user) => println!(\"{}\", user),\n    None => {}\n}",
+      "goodCode": "if let Some(user) = maybe_user {\n    println!(\"{}\", user);\n}",
+      "traps": [
+        "Використання підстановки _ => в match може приховати нові варіанти enum, додані пізніше — перелічуйте варіанти явно, де це важливо.",
+        "let Some(x) = opt else { return; }; (let-else) зменшує вкладеність коду."
+      ],
+      "promptNotes": "Algebraic enums with payloads, exhaustive match, if let and let-else patterns, avoiding overly broad wildcard _ arms when adding enum variants."
+    }
+  ],
+  "flashcards": [
+    {
+      "id": "rs-fc-1",
+      "topic": "Borrowing",
+      "frontTitle": "Чому clippy свариться на параметр s: &String у функції?",
+      "frontCode": "fn greet(name: &String) {\n    println!(\"Hi, {name}\");\n}",
+      "backTitle": "Приймайте рядковий зріз &str",
+      "backCode": "fn greet(name: &str) {\n    println!(\"Hi, {name}\");\n}",
+      "explanation": "&str дозволяє передавати як &String (через Deref), так і &str літерали без зайвих алокацій."
+    },
+    {
+      "id": "rs-fc-2",
+      "topic": "Помилки",
+      "frontTitle": "Як ідіоматично прокинути помилку з функції замість match / unwrap?",
+      "frontCode": "let content = match fs::read_to_string(path) {\n    Ok(c) => c,\n    Err(e) => return Err(e),\n};",
+      "backTitle": "Використовуйте оператор ?",
+      "backCode": "let content = fs::read_to_string(path)?;",
+      "explanation": "Оператор ? автоматично повертає Err(e.into()) при помилці й розпаковує Ok(val) при успіху."
+    },
+    {
+      "id": "rs-fc-3",
+      "topic": "Володіння",
+      "frontTitle": "Чому цей код не скомпілюється після циклу?",
+      "frontCode": "let names = vec![String::from(\"Ana\")];\nfor n in names { println!(\"{n}\"); }\nprintln!(\"{}\", names.len());",
+      "backTitle": "Ітеруйтесь за посиланням: for n in &names",
+      "backCode": "for n in &names { println!(\"{n}\"); }\nprintln!(\"{}\", names.len());",
+      "explanation": "for n in names викликає into_iter() і переміщує володіння вектором у цикл, знищуючи його після завершення."
+    },
+    {
+      "id": "rs-fc-4",
+      "topic": "Pattern Matching",
+      "frontTitle": "Як скоротити match, якщо обробляється лише один варіант Some?",
+      "frontCode": "match config.port {\n    Some(p) => start(p),\n    None => {}\n}",
+      "backTitle": "Використовуйте if let",
+      "backCode": "if let Some(p) = config.port {\n    start(p);\n}",
+      "explanation": "if let чітко сигналізує, що вас цікавить лише один конкретний шаблон."
+    },
+    {
+      "id": "rs-fc-5",
+      "topic": "Clippy",
+      "frontTitle": "Як ідіоматично перевірити, що колекція або рядок порожні?",
+      "frontCode": "if items.len() == 0 { return; }",
+      "backTitle": "Використовуйте .is_empty()",
+      "backCode": "if items.is_empty() { return; }",
+      "explanation": "is_empty() читабельніший і для деяких структур даних гарантовано працює за O(1)."
+    },
+    {
+      "id": "rs-fc-6",
+      "topic": "Зрізи",
+      "frontTitle": "Який тип параметра краще вказати для функції, що читає масив чисел?",
+      "frontCode": "fn average(data: &Vec<f64>) -> f64 { ... }",
+      "backTitle": "Приймайте зріз &[f64]",
+      "backCode": "fn average(data: &[f64]) -> f64 { ... }",
+      "explanation": "&[f64] працює і з Vec<f64>, і зі статичними масивами [f64; N], і з підзрізами."
+    }
+  ]
+}

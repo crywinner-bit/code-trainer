@@ -1,0 +1,112 @@
+{
+  "language": "python",
+  "styleStandard": "PEP 8, Zen of Python, Pythonic idioms (comprehensions, enumerate, zip, context managers, type hints, EAFP, avoiding mutable default arguments)",
+  "guidelineSummary": "Ідіоматичний Python — це простота, читабельність за PEP 8 (snake_case, 4 пробіли), використання вбудованих засобів (enumerate, zip, генератори, with) та розуміння моделі посилань і змінюваних об'єктів.",
+  "topics": [
+    {
+      "id": "py-mutable-defaults",
+      "title": "Змінювані аргументи за замовчуванням та посилання",
+      "summary": "Значення аргументів за замовчуванням обчислюються один раз під час визначення функції (def), а не при кожному виклику. Для списків і словників завжди ставте None за замовчуванням.",
+      "badCode": "def add_item(item, bucket=[]):\n    bucket.append(item)\n    return bucket",
+      "goodCode": "def add_item(item, bucket: list[str] | None = None) -> list[str]:\n    if bucket is None:\n        bucket = []\n    bucket.append(item)\n    return bucket",
+      "traps": [
+        "b = a не копіює список — обидві змінні вказують на один об'єкт у пам'яті.",
+        "Поверхнева копія (list.copy()) не клонує вкладені списки — для глибокої потрібен copy.deepcopy().",
+        "Перевірка на None робиться тільки через is None / is not None, а не == None."
+      ],
+      "promptNotes": "Mutable default argument pitfall (def f(x=[])), aliasing vs shallow copy vs deepcopy, identity check is None vs == None."
+    },
+    {
+      "id": "py-idiomatic-loops",
+      "title": "Pythonic-цикли, enumerate, zip та comprehensions",
+      "summary": "Не перебирайте список через range(len(items)) — ітеруйтесь напряму, використовуйте enumerate() для індексів, zip() для парних списків та list/dict comprehensions для чистих перетворень.",
+      "badCode": "squares = []\nfor i in range(len(nums)):\n    if nums[i] > 0:\n        squares.append(nums[i] ** 2)",
+      "goodCode": "squares = [n ** 2 for n in nums if n > 0]",
+      "traps": [
+        "Не вкладайте 3 рівні comprehensions — якщо логіка складна, звичайний цикл читається краще.",
+        "Для великих обсягів даних використовуйте генераторний вираз (x for x in data) замість списку [...], щоб не тримати все в RAM."
+      ],
+      "promptNotes": "Pythonic iteration without range(len()), enumerate(), zip(), list/dict/set comprehensions vs generator expressions, any()/all(), unpacking."
+    },
+    {
+      "id": "py-context-exceptions",
+      "title": "Контекстні менеджери (with) та стиль EAFP",
+      "summary": "Файли, сокети й блокування відкривайте тільки через with. Замість голого except: завжди ловіть конкретний клас винятку (ValueError, KeyError), інакше перехопите навіть KeyboardInterrupt.",
+      "badCode": "f = open(\"data.txt\")\ntry:\n    text = f.read()\nexcept:\n    text = \"\"\nf.close()",
+      "goodCode": "try:\n    with open(\"data.txt\", encoding=\"utf-8\") as f:\n        text = f.read()\nexcept FileNotFoundError:\n    text = \"\"",
+      "traps": [
+        "Голий except: ловить SystemExit і KeyboardInterrupt — мінімум пишіть конкретний тип або except Exception.",
+        "У словниках замість перевірки if k in d: v = d[k] else: v = 0 використовуйте d.get(k, 0)."
+      ],
+      "promptNotes": "Context manager with statement, avoiding bare except:, EAFP (Easier to Ask Forgiveness than Permission) vs LBYL, dict.get() and collections.defaultdict/Counter."
+    },
+    {
+      "id": "py-typing-dataclasses",
+      "title": "Type Hints, dataclasses та PEP 8",
+      "summary": "Анотації типів (Python 3.10+: list[int], str | None) роблять код зрозумілим і дозволяють статичним аналізаторам ловити баги до запуску. Для структур даних використовуйте @dataclass.",
+      "badCode": "class User:\n    def __init__(self, Name, Age):\n        self.Name = Name\n        self.Age = Age",
+      "goodCode": "from dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass User:\n    name: str\n    age: int",
+      "traps": [
+        "Анотації типів у Python не перевіряються автоматично під час виконання — вони потрібні для IDE, mypy/pyright і читабельності.",
+        "У PEP 8 функції та змінні пишуться в snake_case, класи — у CapWords (PascalCase), константи — в UPPER_SNAKE_CASE."
+      ],
+      "promptNotes": "PEP 8 naming (snake_case, CapWords, UPPER_SNAKE_CASE), Python 3.10+ type hints (list[int], int | None), @dataclass(frozen=True), f-strings over % or .format()."
+    }
+  ],
+  "flashcards": [
+    {
+      "id": "py-fc-1",
+      "topic": "Функції",
+      "frontTitle": "Чому список [] як значення параметра за замовчуванням — класичний баг?",
+      "frontCode": "def append_log(msg, logs=[]):\n    logs.append(msg)\n    return logs",
+      "backTitle": "Використовуйте None і створюйте новий список усередині",
+      "backCode": "def append_log(msg, logs=None):\n    if logs is None:\n        logs = []\n    logs.append(msg)\n    return logs",
+      "explanation": "Об'єкт за замовчуванням створюється лише один раз під час оголошення функції й спільний для всіх подальших викликів."
+    },
+    {
+      "id": "py-fc-2",
+      "topic": "Ітерація",
+      "frontTitle": "Як отримати індекс та елемент списку ідіоматично?",
+      "frontCode": "for i in range(len(items)):\n    print(i, items[i])",
+      "backTitle": "Використовуйте enumerate(items)",
+      "backCode": "for i, item in enumerate(items):\n    print(i, item)",
+      "explanation": "enumerate() чистіший, коротший і працює з будь-якими ітераторами, а не лише зі списками."
+    },
+    {
+      "id": "py-fc-3",
+      "topic": "None",
+      "frontTitle": "Як за PEP 8 перевіряти значення на None?",
+      "frontCode": "if result == None:\n    return 0",
+      "backTitle": "Завжди використовуйте is None / is not None",
+      "backCode": "if result is None:\n    return 0",
+      "explanation": "None є синглтоном, а користувацький клас може перевизначити __eq__ і зламати порівняння через ==."
+    },
+    {
+      "id": "py-fc-4",
+      "topic": "Винятки",
+      "frontTitle": "Чому не можна писати порожній except: без типу винятку?",
+      "frontCode": "try:\n    val = int(raw)\nexcept:\n    val = 0",
+      "backTitle": "Вказуйте конкретний тип винятку: except ValueError:",
+      "backCode": "try:\n    val = int(raw)\nexcept ValueError:\n    val = 0",
+      "explanation": "Голий except: перехоплює навіть Ctrl+C (KeyboardInterrupt) і приховує помилки на кшталт NameError."
+    },
+    {
+      "id": "py-fc-5",
+      "topic": "Пам'ять",
+      "frontTitle": "Як підрахувати суму квадратів мільйона чисел без створення проміжного списку?",
+      "frontCode": "total = sum([x * x for x in range(1_000_000)])",
+      "backTitle": "Передайте генераторний вираз без квадратних дужок",
+      "backCode": "total = sum(x * x for x in range(1_000_000))",
+      "explanation": "Генератор обчислює елементи по одному (O(1) пам'яті), тоді як list comprehension одразу виділяє пам'ять під увесь список."
+    },
+    {
+      "id": "py-fc-6",
+      "topic": "Словники",
+      "frontTitle": "Як безпечно зчитати значення зі словника з дефолтом?",
+      "frontCode": "if key in config:\n    timeout = config[key]\nelse:\n    timeout = 30",
+      "backTitle": "Використовуйте config.get(key, 30)",
+      "backCode": "timeout = config.get(key, 30)",
+      "explanation": "Метод get() робить пошук за один хеш-доступ і виглядає лаконічно."
+    }
+  ]
+}

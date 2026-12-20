@@ -1,0 +1,111 @@
+{
+  "language": "java",
+  "styleStandard": "Effective Java (Joshua Bloch), modern Java 17/21, Streams, Optional, try-with-resources, records, equals/hashCode contract",
+  "guidelineSummary": "Хороший стиль у сучасній Java (17/21) спирається на Effective Java: незмінні об'єкти (record, List.of), порівняння об'єктів через equals (а не ==), закриття ресурсів через try-with-resources, чисті Stream API та акуратна робота з Optional.",
+  "topics": [
+    {
+      "id": "java-equals-strings",
+      "title": "Порівняння об'єктів, String Pool та StringBuilder",
+      "summary": "Оператор == порівнює посилання, а не вміст об'єктів. Для рядків та об'єктів використовуйте Objects.equals(a, b) і не забувайте дотримуватися контракту між equals() та hashCode().",
+      "badCode": "if (input == \"admin\") {\n    String res = \"\";\n    for (String s : parts) res += s;\n}",
+      "goodCode": "if (\"admin\".equals(input)) {\n    String res = String.join(\"\", parts);\n}",
+      "traps": [
+        "Integer кешується в межах -128..127: Integer.valueOf(100) == Integer.valueOf(100) дасть true, а для 200 — false!",
+        "Перевизначення equals() без hashCode() ламає роботу HashMap і HashSet."
+      ],
+      "promptNotes": "Reference equality == vs Objects.equals, Integer cache -128..127 trap, equals/hashCode contract in HashMap/HashSet, String immutability and StringBuilder/String.join."
+    },
+    {
+      "id": "java-streams-optional",
+      "title": "Stream API та правильне використання Optional",
+      "summary": "Streams роблять трансформацію колекцій декларативною, але стрім можна спожити лише один раз. Optional призначений для повернення з методів, а не як поле класу чи параметр.",
+      "badCode": "Optional<User> opt = findUser(id);\nif (opt.isPresent()) {\n    return opt.get().getName();\n}\nreturn \"Guest\";",
+      "goodCode": "return findUser(id)\n    .map(User::name)\n    .orElse(\"Guest\");",
+      "traps": [
+        "orElse(expensiveCall()) завжди обчислює аргумент навіть коли значення є; використовуйте orElseGet(() -> expensiveCall()).",
+        "Не змінюйте зовнішні колекції всередині stream.forEach() — використовуйте .toList() або Collectors."
+      ],
+      "promptNotes": "Java Stream API single-use, lazy intermediate vs terminal operations, Optional.map/orElse vs orElseGet lazy evaluation, avoiding Optional.get() without check or Optional as method parameter."
+    },
+    {
+      "id": "java-resources-exceptions",
+      "title": "try-with-resources та робота з винятками",
+      "summary": "Усі класи, що реалізують AutoCloseable, відкривайте через try-with-resources. Ніколи не ковтайте винятки порожнім блоком catch і не ловіть загальний Exception без потреби.",
+      "badCode": "BufferedReader br = new BufferedReader(new FileReader(path));\ntry {\n    return br.readLine();\n} catch (Exception e) {\n    return null;\n}",
+      "goodCode": "try (var br = Files.newBufferedReader(Path.of(path))) {\n    return br.readLine();\n}",
+      "traps": [
+        "Закриття ресурсу у finally може замаскувати первинний виняток; try-with-resources зберігає його через suppressed exceptions.",
+        "У Java 17+ для незмінних контейнерів даних використовуйте record замість шаблонного коду з геттерами."
+      ],
+      "promptNotes": "try-with-resources with AutoCloseable, suppressed exceptions, checked vs unchecked exceptions, avoiding empty catch blocks, Java records."
+    },
+    {
+      "id": "java-collections-generics",
+      "title": "Колекції, ConcurrentModificationException та Generics",
+      "summary": "Програмуйте через інтерфейси (List, Map, Set), а не конкретні реалізації у сигнатурах. Не видаляйте елементи напряму всередині циклу for-each — використовуйте removeIf() або Iterator.remove().",
+      "badCode": "ArrayList<String> list = new ArrayList<>(items);\nfor (String s : list) {\n    if (s.isBlank()) list.remove(s);\n}",
+      "goodCode": "List<String> list = new ArrayList<>(items);\nlist.removeIf(String::isBlank);",
+      "traps": [
+        "Прямий list.remove() усередині for-each кидає ConcurrentModificationException.",
+        "List.of(...) створює незмінний список, що не дозволяє null-елементи й кидає UnsupportedOperationException при add()."
+      ],
+      "promptNotes": "Programming to interfaces (List/Map), ConcurrentModificationException during for-each vs removeIf/Iterator, List.of immutability, PECS (Producer Extends Consumer Super) generics."
+    }
+  ],
+  "flashcards": [
+    {
+      "id": "java-fc-1",
+      "topic": "Optional",
+      "frontTitle": "У чому різниця між opt.orElse(compute()) та opt.orElseGet(() -> compute())?",
+      "frontCode": "User u = findUser(id).orElse(createDefaultUser());",
+      "backTitle": "Використовуйте orElseGet для лінивого обчислення",
+      "backCode": "User u = findUser(id).orElseGet(this::createDefaultUser);",
+      "explanation": "orElse() викликає createDefaultUser() ЗАВЖДИ, навіть якщо Optional не порожній. orElseGet() запускає лямбду лише при порожньому Optional."
+    },
+    {
+      "id": "java-fc-2",
+      "topic": "Рядки",
+      "frontTitle": "Чому порівняння рядків через == є багом у Java?",
+      "frontCode": "if (userInput == \"YES\") { ... }",
+      "backTitle": "Порівнюйте через \"YES\".equals(userInput) або Objects.equals",
+      "backCode": "if (\"YES\".equals(userInput)) { ... }",
+      "explanation": "== перевіряє, чи це той самий об'єкт у пам'яті, а виклик equals на літералі додатково захищає від NullPointerException."
+    },
+    {
+      "id": "java-fc-3",
+      "topic": "Колекції",
+      "frontTitle": "Що станеться при видаленні елемента в циклі for-each?",
+      "frontCode": "for (Integer n : nums) {\n    if (n < 0) nums.remove(n);\n}",
+      "backTitle": "Кине ConcurrentModificationException — використовуйте removeIf",
+      "backCode": "nums.removeIf(n -> n < 0);",
+      "explanation": "removeIf() безпечно видаляє елементи за один прохід без пошкодження ітератора."
+    },
+    {
+      "id": "java-fc-4",
+      "topic": "Ресурси",
+      "frontTitle": "Як правильно закривати потоки та файли в Java?",
+      "frontCode": "Scanner sc = new Scanner(file);\nprocess(sc);\nsc.close();",
+      "backTitle": "Використовуйте try-with-resources",
+      "backCode": "try (Scanner sc = new Scanner(file)) {\n    process(sc);\n}",
+      "explanation": "try-with-resources гарантовано викликає close() навіть при винятку та коректно обробляє suppressed exceptions."
+    },
+    {
+      "id": "java-fc-5",
+      "topic": "Типи",
+      "frontTitle": "Чому Integer a = 200; Integer b = 200; a == b повертає false?",
+      "frontCode": "Integer a = 200;\nInteger b = 200;\nSystem.out.println(a == b);",
+      "backTitle": "Кеш Integer працює лише для -128..127; використовуйте equals()",
+      "backCode": "System.out.println(Objects.equals(a, b));",
+      "explanation": "Поза діапазоном кешу autoboxing створює різні об'єкти Integer, тому == порівнює різні посилання."
+    },
+    {
+      "id": "java-fc-6",
+      "topic": "Моделі даних",
+      "frontTitle": "Як лаконічно описати незмінний DTO в Java 17+?",
+      "frontCode": "public final class Point {\n    private final int x, y;\n    // constructor, getters, equals, hashCode, toString\n}",
+      "backTitle": "Використовуйте record",
+      "backCode": "public record Point(int x, int y) {}",
+      "explanation": "record автоматично генерує final поля, конструктор, аксесори, equals(), hashCode() та toString()."
+    }
+  ]
+}
