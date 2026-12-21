@@ -30,6 +30,35 @@ const CONTEXT_DOMAINS = [
     "order pricing engine", "sensor data stream", "plugin registry", "worker pool"
 ];
 
+const TASK_LIST_SCHEMA = {
+    type: "ARRAY",
+    items: {
+        type: "OBJECT",
+        properties: {
+            prompt: { type: "STRING" },
+            code: { type: "STRING" },
+            answer: { type: "STRING" },
+            options: {
+                type: "ARRAY",
+                items: { type: "STRING" }
+            },
+            tag: { type: "STRING" },
+            explanation: { type: "STRING" },
+            fixedCode: { type: "STRING" }
+        },
+        required: ["prompt", "code", "answer", "options", "tag", "explanation", "fixedCode"]
+    }
+};
+
+const AI_GRADE_SCHEMA = {
+    type: "OBJECT",
+    properties: {
+        score: { type: "INTEGER" },
+        feedback: { type: "STRING" }
+    },
+    required: ["score", "feedback"]
+};
+
 $(document).ready(function () {
     let activeLang = "cpp";
     let activeLangData = null;
@@ -70,11 +99,14 @@ $(document).ready(function () {
         return "minimal";
     }
 
-    function buildGenerationConfig(thinkingLevel) {
+    function buildGenerationConfig(thinkingLevel, responseSchema) {
         const config = {
-            temperature: 0.85,
+            temperature: 0.6,
             responseMimeType: "application/json"
         };
+        if (responseSchema) {
+            config.responseSchema = responseSchema;
+        }
         if (thinkingLevel) {
             config.thinkingConfig = {
                 thinkingLevel: thinkingLevel
@@ -432,7 +464,7 @@ $(document).ready(function () {
         }
     }
 
-    async function sendGenerateRequest(endpoint, apiKey, promptText, thinkingLevel) {
+    async function sendGenerateRequest(endpoint, apiKey, promptText, thinkingLevel, responseSchema) {
         const response = await fetch(endpoint, {
             method: "POST",
             headers: {
@@ -441,7 +473,7 @@ $(document).ready(function () {
             },
             body: JSON.stringify({
                 contents: [{ role: "user", parts: [{ text: promptText }] }],
-                generationConfig: buildGenerationConfig(thinkingLevel)
+                generationConfig: buildGenerationConfig(thinkingLevel, responseSchema)
             })
         });
 
@@ -456,27 +488,37 @@ $(document).ready(function () {
         return { response: response, payload: payload };
     }
 
-    async function callGeminiWithFallback(promptText) {
+    async function callGeminiWithFallback(promptText, responseSchema) {
         const apiKey = getApiKey();
         const modelName = getSelectedModel();
         const endpoint = ["https:", "", API_HOST, "v1beta", "models", encodeURIComponent(modelName) + ":generateContent"].join("/");
 
         let appliedThinkingLevel = getThinkingLevelForModel(modelName);
-        let result = await sendGenerateRequest(endpoint, apiKey, promptText, appliedThinkingLevel);
+        let appliedSchema = responseSchema || null;
+        let result = await sendGenerateRequest(endpoint, apiKey, promptText, appliedThinkingLevel, appliedSchema);
 
         if (!result.response.ok && result.response.status === 400) {
             const errMsg = result.payload && result.payload.error && result.payload.error.message
                 ? result.payload.error.message.toLowerCase()
                 : "";
 
-            if (errMsg.includes("thinking")) {
+            if (errMsg.includes("schema") && appliedSchema) {
+                appliedSchema = null;
+                result = await sendGenerateRequest(endpoint, apiKey, promptText, appliedThinkingLevel, null);
+            }
+
+            const errMsgAfterSchema = result.payload && result.payload.error && result.payload.error.message
+                ? result.payload.error.message.toLowerCase()
+                : "";
+
+            if (!result.response.ok && result.response.status === 400 && errMsgAfterSchema.includes("thinking")) {
                 if (appliedThinkingLevel === "minimal") {
                     appliedThinkingLevel = "low";
-                    result = await sendGenerateRequest(endpoint, apiKey, promptText, appliedThinkingLevel);
+                    result = await sendGenerateRequest(endpoint, apiKey, promptText, appliedThinkingLevel, appliedSchema);
                 }
                 if (!result.response.ok && result.response.status === 400) {
                     appliedThinkingLevel = null;
-                    result = await sendGenerateRequest(endpoint, apiKey, promptText, null);
+                    result = await sendGenerateRequest(endpoint, apiKey, promptText, null, appliedSchema);
                 }
             }
         }
@@ -503,6 +545,23 @@ $(document).ready(function () {
         }
 
         return textPart;
+    }
+
+    async function fetchParsedTasks(promptText) {
+        let lastError = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+            const rawText = await callGeminiWithFallback(promptText, TASK_LIST_SCHEMA);
+            try {
+                const parsed = parseGeminiJson(rawText);
+                if (Array.isArray(parsed)) {
+                    return parsed;
+                }
+                lastError = new Error("Очікувався JSON-масив задач від Gemini");
+            } catch (error) {
+                lastError = error;
+            }
+        }
+        throw lastError || new Error("Не вдалося розібрати JSON-відповідь від Gemini");
     }
 
     async function fetchPracticeBatch() {
@@ -532,12 +591,7 @@ $(document).ready(function () {
 
         try {
             const promptText = buildPrompt(activeLang, practiceMode, topicObj, seenList);
-            const rawText = await callGeminiWithFallback(promptText);
-            const rawItems = parseGeminiJson(rawText);
-
-            if (!Array.isArray(rawItems)) {
-                throw new Error("Очікувався JSON-масив задач від Gemini");
-            }
+            const rawItems = await fetchParsedTasks(promptText);
 
             const freshQuestions = [];
             const newSeenEntries = [...seenList];
@@ -596,7 +650,7 @@ $(document).ready(function () {
 
             $("#practice-correct-count").text(0);
             $("#practice-wrong-count").text(0);
-            $("#practice-result-modal").fadeOut(200);
+            $("#practice-result-modal").fadeOut(180);
             renderCurrentQuestion();
         } catch (error) {
             $("#practice-prompt").text("Не вдалося завантажити задачі");
@@ -625,13 +679,16 @@ $(document).ready(function () {
         $("#practice-error").text("");
         $("#practice-card").removeClass("card-correct card-wrong");
 
+        const langMeta = window.CODE_LANGUAGES[activeLang];
+        const fileExt = langMeta ? langMeta.ext : "snippet.txt";
+
         if (questions.length === 0) {
             $("#practice-tag").addClass("hidden");
             $("#practice-rag-badge").toggleClass("hidden", !getSelectedTopicObject());
             $("#practice-prompt").text("Натисніть «Нові задачі», щоб почати тренування");
             $("#practice-code-wrap").addClass("hidden");
             $("#practice-hint").text("Задачі генеруються з урахуванням обраної мови, теми та стилю");
-            $("#practice-step-counter").text("0/0");
+            $("#practice-step-counter").text("0 / 0");
             $("#practice-choice-wrapper").empty();
             $("#practice-feedback").addClass("hidden");
             $("#practice-input").val("").prop("disabled", true);
@@ -645,10 +702,11 @@ $(document).ready(function () {
         const answered = state !== null;
 
         $("#practice-prompt").text(item.prompt);
-        $("#practice-step-counter").text((currentIndex + 1) + "/" + questions.length);
+        $("#practice-step-counter").text((currentIndex + 1) + " / " + questions.length);
         $("#practice-rag-badge").toggleClass("hidden", !item.usedRag);
 
         if (item.code) {
+            $("#practice-code-filename").text(fileExt);
             $("#practice-code-wrap").removeClass("hidden");
             window.CodeHighlighter.renderCode($("#practice-code"), item.code, activeLang);
         } else {
@@ -704,8 +762,8 @@ $(document).ready(function () {
             }
         } else {
             $("#practice-hint").text(practiceMode === "review"
-                ? "Оберіть найкращий рефакторинг або діагноз проблеми"
-                : "Оберіть правильний варіант нижче");
+                ? "Оберіть найкращий рефакторинг або діагноз проблеми (клавіші 1–4)"
+                : "Оберіть правильний варіант нижче (клавіші 1–4)");
             renderChoices(item, answered);
         }
 
@@ -724,11 +782,12 @@ $(document).ready(function () {
         const selected = userAnswers[currentIndex];
         const isCodeOption = practiceMode === "syntax" || item.options.some(o => /[;{}()=<>]/.test(o));
 
-        item.options.forEach(option => {
+        item.options.forEach((option, idx) => {
             const $btn = $("<button>")
                 .attr("type", "button")
-                .addClass("choice-btn" + (isCodeOption ? " code-like" : ""))
-                .text(option);
+                .addClass("choice-btn" + (isCodeOption ? " code-like" : ""));
+            $btn.append($("<span>").addClass("choice-key").text(String(idx + 1)));
+            $btn.append($("<span>").addClass("choice-text").text(option));
 
             if (answered) {
                 $btn.prop("disabled", true);
@@ -758,20 +817,22 @@ $(document).ready(function () {
         }
 
         if (practiceMode === "explain") {
-            $("#practice-feedback-status").text("Еталонна відповідь:");
+            $("#practice-feedback-status").text("Еталонна відповідь");
             const combined = item.explanation
                 ? item.answer + "\n\nНюанс: " + item.explanation
                 : item.answer;
             $("#practice-feedback-explanation").text(combined);
         } else {
             const statusText = state
-                ? "Вірно! (" + item.answer + ")"
+                ? "Вірно — " + item.answer
                 : "Правильна відповідь: " + item.answer;
             $("#practice-feedback-status").text(statusText);
             $("#practice-feedback-explanation").text(item.explanation);
         }
 
         if (item.fixedCode) {
+            const langMeta = window.CODE_LANGUAGES[activeLang];
+            $("#practice-feedback-filename").text("refactored · " + (langMeta ? langMeta.ext : "code"));
             $("#practice-feedback-code-wrap").removeClass("hidden");
             window.CodeHighlighter.renderCode($("#practice-feedback-code"), item.fixedCode, activeLang);
         } else {
@@ -845,7 +906,7 @@ $(document).ready(function () {
         ].join("\n");
 
         try {
-            const rawText = await callGeminiWithFallback(gradePrompt);
+            const rawText = await callGeminiWithFallback(gradePrompt, AI_GRADE_SCHEMA);
             const parsed = parseGeminiJson(rawText);
             explainAiGrades[currentIndex] = {
                 score: Math.max(0, Math.min(10, Number(parsed.score || 0))),
@@ -866,13 +927,13 @@ $(document).ready(function () {
         $("#practice-modal-score").text(`Вірно: ${correctCount} з ${total} (${percentage}%)`);
 
         if (percentage >= 85) {
-            $("#practice-modal-level").text("Впевнений рівень! Чистий код у крові").css("color", "#10b981");
+            $("#practice-modal-level").text("Впевнений рівень! Чистий код у крові").css("color", "var(--ok)");
         } else if (percentage >= 65) {
-            $("#practice-modal-level").text("Добрий результат!").css("color", "#3b82f6");
+            $("#practice-modal-level").text("Добрий результат!").css("color", "var(--accent)");
         } else if (percentage >= 45) {
-            $("#practice-modal-level").text("Непогано, але варто переглянути конспект").css("color", "#f59e0b");
+            $("#practice-modal-level").text("Непогано, але варто переглянути конспект").css("color", "var(--warn)");
         } else {
-            $("#practice-modal-level").text("Рекомендуємо повторити тему у вкладці «Теорія»").css("color", "#ef4444");
+            $("#practice-modal-level").text("Рекомендуємо повторити тему у вкладці «Теорія»").css("color", "var(--bad)");
         }
 
         const $list = $("#practice-mistakes-list");
@@ -890,7 +951,7 @@ $(document).ready(function () {
                 if (userAnswers[i]) {
                     $row.append($("<span>").addClass("mistake-user").text(userAnswers[i]));
                 }
-                $row.append($("<span>").addClass("mistake-correct").text("-> " + q.answer));
+                $row.append($("<span>").addClass("mistake-correct").text("→ " + q.answer));
                 if (q.explanation) {
                     $row.append($("<span>").addClass("mistake-note").text(q.explanation));
                 }
@@ -905,7 +966,7 @@ $(document).ready(function () {
             $("<div class='no-mistakes'>Жодної помилки в цьому раунді!</div>").insertBefore("#practice-restart-btn");
         }
 
-        $("#practice-result-modal").css("display", "flex").hide().fadeIn(250);
+        $("#practice-result-modal").css("display", "flex").hide().fadeIn(220);
     }
 
     function resetRoundState() {
@@ -926,7 +987,7 @@ $(document).ready(function () {
         populateModelSelect(getCachedModels(), getSelectedModel());
         $("#seen-tasks-count").text(getSeenTasks().length);
         $("#settings-status").text("");
-        $("#settings-modal").css("display", "flex").hide().fadeIn(200);
+        $("#settings-modal").css("display", "flex").hide().fadeIn(180);
 
         if (getApiKey()) {
             loadAvailableModels(true);
@@ -1038,12 +1099,37 @@ $(document).ready(function () {
         }
     });
 
+    $(document).on("keydown", function (e) {
+        if ($("#section-practice").hasClass("hidden") || questions.length === 0) return;
+        if ($(".modal-overlay:visible").length > 0) return;
+
+        const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
+        if (tag === "input" || tag === "textarea" || tag === "select") return;
+
+        if (e.key === "ArrowRight" && currentIndex < questions.length - 1) {
+            currentIndex++;
+            renderCurrentQuestion();
+        } else if (e.key === "ArrowLeft" && currentIndex > 0) {
+            currentIndex--;
+            renderCurrentQuestion();
+        } else if (["1", "2", "3", "4"].includes(e.key) && questionStates[currentIndex] === null) {
+            const isChoiceVisible = !$("#practice-choice-wrapper").hasClass("hidden");
+            if (isChoiceVisible) {
+                const idx = Number(e.key) - 1;
+                const item = questions[currentIndex];
+                if (item && item.options && item.options[idx] !== undefined) {
+                    submitChoiceOrTypingAnswer(item.options[idx], true);
+                }
+            }
+        }
+    });
+
     $("#practice-restart-btn").on("click", function () {
         fetchPracticeBatch();
     });
 
     $("#practice-close-result-btn").on("click", function () {
-        $("#practice-result-modal").fadeOut(200);
+        $("#practice-result-modal").fadeOut(180);
     });
 
     $("#open-settings-btn, #open-settings-inline-btn").on("click", openSettingsModal);
@@ -1053,7 +1139,7 @@ $(document).ready(function () {
     });
 
     $("#close-settings-btn").on("click", function () {
-        $("#settings-modal").fadeOut(200);
+        $("#settings-modal").fadeOut(180);
     });
 
     $("#save-settings-btn").on("click", function () {
@@ -1071,11 +1157,11 @@ $(document).ready(function () {
         updateApiVisibility();
 
         setTimeout(function () {
-            $("#settings-modal").fadeOut(200);
+            $("#settings-modal").fadeOut(180);
             if (enteredKey && !$("#section-practice").hasClass("hidden") && questions.length === 0) {
                 fetchPracticeBatch();
             }
-        }, 450);
+        }, 420);
     });
 
     $("#clear-history-btn").on("click", function () {

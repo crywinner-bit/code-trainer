@@ -32,7 +32,8 @@ $(document).ready(function () {
                         collected.push({
                             ...card,
                             langId: langId,
-                            langName: langMeta.name
+                            langName: langMeta.name,
+                            langExt: langMeta.ext
                         });
                     });
                 }
@@ -71,8 +72,18 @@ $(document).ready(function () {
 
         $("#flashcard-known-count").text(0);
         $("#flashcard-repeat-count").text(0);
-        $("#flashcard-result-modal").fadeOut(200);
+        $("#flashcard-result-modal").fadeOut(180);
         renderCurrentCard();
+    }
+
+    function setSideBadge(isGood) {
+        const $badge = $("#flashcard-side-badge");
+        $badge.empty().removeClass("good bad");
+        if (isGood) {
+            $badge.addClass("good").append(window.CodeIcons.check).append($("<span>").text("Ідіоматичне рішення"));
+        } else {
+            $badge.addClass("bad").append(window.CodeIcons.cross).append($("<span>").text("Питання / Антипатерн"));
+        }
     }
 
     function renderCurrentCard() {
@@ -87,11 +98,12 @@ $(document).ready(function () {
         }
 
         const card = deckQueue[0];
-        $("#flashcard-lang-badge").text(card.langName + (card.topic ? " • " + card.topic : ""));
-        $("#flashcard-side-badge").removeClass("good").addClass("bad").text("Питання / Антипатерн");
+        $("#flashcard-lang-badge").text(card.langName + (card.topic ? " · " + card.topic : ""));
+        setSideBadge(false);
         $("#flashcard-title").text(card.frontTitle);
 
         if (card.frontCode) {
+            $("#flashcard-code-filename").text(card.langExt || "snippet");
             $("#flashcard-code-wrap").removeClass("hidden");
             window.CodeHighlighter.renderCode($("#flashcard-code"), card.frontCode, card.langId);
         } else {
@@ -100,7 +112,7 @@ $(document).ready(function () {
 
         $("#flashcard-note").text("").addClass("hidden");
         $("#flashcard-hint").text("Натисніть на картку, щоб побачити ідіоматичне рішення");
-        $("#flashcard-counter").text(`Вивчено: ${knownCount}/${totalSessionCards} (залишилось: ${deckQueue.length})`);
+        $("#flashcard-counter").text(`Вивчено: ${knownCount} / ${totalSessionCards} · залишилось ${deckQueue.length}`);
         $("#flashcard-actions").addClass("hidden");
     }
 
@@ -113,10 +125,11 @@ $(document).ready(function () {
         if (isFlipped) {
             hasRevealed = true;
             $("#flashcard-box").addClass("card-flipped");
-            $("#flashcard-side-badge").removeClass("bad").addClass("good").text("Ідіоматичне рішення ✅");
+            setSideBadge(true);
             $("#flashcard-title").text(card.backTitle);
 
             if (card.backCode) {
+                $("#flashcard-code-filename").text(card.langExt || "snippet");
                 $("#flashcard-code-wrap").removeClass("hidden");
                 window.CodeHighlighter.renderCode($("#flashcard-code"), card.backCode, card.langId);
             } else {
@@ -133,10 +146,11 @@ $(document).ready(function () {
             $("#flashcard-actions").removeClass("hidden");
         } else {
             $("#flashcard-box").removeClass("card-flipped");
-            $("#flashcard-side-badge").removeClass("good").addClass("bad").text("Питання / Антипатерн");
+            setSideBadge(false);
             $("#flashcard-title").text(card.frontTitle);
 
             if (card.frontCode) {
+                $("#flashcard-code-filename").text(card.langExt || "snippet");
                 $("#flashcard-code-wrap").removeClass("hidden");
                 window.CodeHighlighter.renderCode($("#flashcard-code"), card.frontCode, card.langId);
             } else {
@@ -152,11 +166,11 @@ $(document).ready(function () {
         $("#flash-modal-score").text(`Вивчено ${totalSessionCards} карток (повторень: ${repeatCount})`);
 
         if (repeatCount === 0) {
-            $("#flash-modal-level").text("Ідеально! Усі правила з першого разу").css("color", "#10b981");
+            $("#flash-modal-level").text("Ідеально! Усі правила з першого разу").css("color", "var(--ok)");
         } else if (repeatCount <= 4) {
-            $("#flash-modal-level").text("Чудовий результат!").css("color", "#3b82f6");
+            $("#flash-modal-level").text("Чудовий результат!").css("color", "var(--accent)");
         } else {
-            $("#flash-modal-level").text("Сесію завершено — варто закріпити слабкі місця").css("color", "#f59e0b");
+            $("#flash-modal-level").text("Сесію завершено — варто закріпити слабкі місця").css("color", "var(--warn)");
         }
 
         const $list = $("#flash-mistakes-list");
@@ -169,16 +183,16 @@ $(document).ready(function () {
                 const $row = $("<div>").addClass("mistake-item");
                 $row.append($("<span>").addClass("mistake-ua").text(`[${item.langName}] ${item.frontTitle}`));
                 $row.append($("<span>").addClass("mistake-repeat").text(`Повторень: ${item.count}`));
-                $row.append($("<span>").addClass("mistake-correct").text("-> " + item.backTitle));
+                $row.append($("<span>").addClass("mistake-correct").text("→ " + item.backTitle));
                 $list.append($row);
             });
             $wrapper.show();
         } else {
             $wrapper.hide();
-            $("<div class='no-mistakes'>Жодного повторення! Відмінне володіння стилем!</div>").insertBefore("#flash-modal-restart-btn");
+            $("<div class='no-mistakes'>Жодного повторення! Відмінне володіння стилем.</div>").insertBefore("#flash-modal-restart-btn");
         }
 
-        $("#flashcard-result-modal").css("display", "flex").hide().fadeIn(250);
+        $("#flashcard-result-modal").css("display", "flex").hide().fadeIn(220);
     }
 
     function renderCardsIndex(filterText) {
@@ -192,7 +206,7 @@ $(document).ready(function () {
                 const $row = $("<div>").addClass("index-card-row");
                 const $head = $("<div>").addClass("index-card-head");
                 $head.append($("<span>").addClass("index-card-title").text(card.frontTitle));
-                $head.append($("<span>").addClass("grammar-tag").text(card.langName));
+                $head.append($("<span>").addClass("meta-pill").text(card.langName));
                 $row.append($head);
                 $row.append($("<div>").addClass("index-card-answer").text(card.backCode || card.backTitle));
                 if (card.explanation) {
@@ -256,18 +270,18 @@ $(document).ready(function () {
     });
 
     $("#flash-modal-close-btn").on("click", function () {
-        $("#flashcard-result-modal").fadeOut(200);
+        $("#flashcard-result-modal").fadeOut(180);
     });
 
     $("#open-cards-index-btn").on("click", async function () {
         await ensureCardsLoaded();
         $("#cards-index-search").val("");
         renderCardsIndex("");
-        $("#cards-index-modal").css("display", "flex").hide().fadeIn(220);
+        $("#cards-index-modal").css("display", "flex").hide().fadeIn(180);
     });
 
     $("#close-cards-index-btn").on("click", function () {
-        $("#cards-index-modal").fadeOut(200);
+        $("#cards-index-modal").fadeOut(180);
     });
 
     $("#cards-index-search").on("input", function () {

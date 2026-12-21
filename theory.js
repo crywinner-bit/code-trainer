@@ -7,12 +7,12 @@ $(document).ready(function () {
         return match ? match[1] : null;
     }
 
-    function getResourceIcon(type) {
-        if (type === "pdf") return "📄";
-        if (type === "book") return "📘";
-        if (type === "video") return "🎬";
-        if (type === "slides") return "📊";
-        return "🔗";
+    function getResourceIconSvg(type) {
+        if (type === "pdf") return window.CodeIcons.pdf;
+        if (type === "book") return window.CodeIcons.book;
+        if (type === "video") return window.CodeIcons.video;
+        if (type === "slides") return window.CodeIcons.slides;
+        return window.CodeIcons.doc;
     }
 
     function buildResourceChip(res) {
@@ -23,7 +23,8 @@ $(document).ready(function () {
             const $toggleBtn = $("<button>")
                 .attr("type", "button")
                 .addClass("resource-chip video-chip")
-                .text("🎬 " + res.title);
+                .append(window.CodeIcons.video)
+                .append($("<span>").text(res.title));
             const $extLink = $("<a>")
                 .addClass("resource-ext-btn")
                 .attr({ href: res.url, target: "_blank", rel: "noopener noreferrer", title: "Відкрити на YouTube" })
@@ -51,7 +52,8 @@ $(document).ready(function () {
         return $("<a>")
             .addClass("resource-chip" + (res.type === "pdf" ? " pdf-chip" : ""))
             .attr({ href: res.url, target: "_blank", rel: "noopener noreferrer" })
-            .text(getResourceIcon(res.type) + " " + res.title);
+            .append(getResourceIconSvg(res.type))
+            .append($("<span>").text(res.title));
     }
 
     function buildResourcesBlock(resources, headingText) {
@@ -69,17 +71,32 @@ $(document).ready(function () {
         return $box;
     }
 
+    function buildCodeBlock(codeText, langId, filenameLabel) {
+        const $wrap = $("<div>").addClass("code-block-wrap");
+        const $header = $("<div>").addClass("code-block-header");
+        $header.append($("<span>").addClass("code-filename").text(filenameLabel));
+        $header.append($("<button>").attr({ type: "button", title: "Скопіювати код" }).addClass("code-copy-btn").text("Копіювати"));
+        const $pre = $("<pre>");
+        const $code = $("<code>");
+        $pre.append($code);
+        $wrap.append($header, $pre);
+        window.CodeHighlighter.renderCode($code, codeText, langId);
+        return $wrap;
+    }
+
     function renderTheoryTopics(filterText) {
         const $container = $("#theory-content");
         $container.empty();
 
         if (!loadedTheoryData) return;
 
+        const langMeta = window.CODE_LANGUAGES[activeTheoryLang];
+        const fileExt = langMeta ? langMeta.ext : "snippet.txt";
         const query = String(filterText || "").trim().toLowerCase();
         $container.append($("<div>").addClass("theory-summary").text(loadedTheoryData.guidelineSummary));
 
         if (!query && Array.isArray(loadedTheoryData.resources) && loadedTheoryData.resources.length > 0) {
-            $container.append(buildResourcesBlock(loadedTheoryData.resources, "Підручники, документація та PDF-конспект:"));
+            $container.append(buildResourcesBlock(loadedTheoryData.resources, "Підручники, документація та PDF-конспект"));
         }
 
         const topics = Array.isArray(loadedTheoryData.topics) ? loadedTheoryData.topics : [];
@@ -105,7 +122,7 @@ $(document).ready(function () {
 
             const $header = $("<button>").attr("type", "button").addClass("theory-topic-header");
             $header.append($("<span>").addClass("theory-topic-title").text(topic.title));
-            $header.append($("<span>").addClass("theory-topic-chevron").text("▼"));
+            $header.append($("<span>").addClass("theory-topic-chevron").html(window.CodeIcons.chevron));
             $header.on("click", function () {
                 $card.toggleClass("open");
             });
@@ -118,28 +135,16 @@ $(document).ready(function () {
 
                 if (topic.badCode) {
                     const $badBox = $("<div>").addClass("compare-box");
-                    $badBox.append($("<span>").addClass("compare-label bad").text("Погано ❌"));
-                    const $badWrap = $("<div>").addClass("code-block-wrap");
-                    const $badPre = $("<pre>");
-                    const $badCode = $("<code>");
-                    $badPre.append($badCode);
-                    $badWrap.append($badPre);
-                    $badBox.append($badWrap);
+                    $badBox.append($("<span>").addClass("compare-label bad").append(window.CodeIcons.cross).append($("<span>").text("Погано")));
+                    $badBox.append(buildCodeBlock(topic.badCode, activeTheoryLang, fileExt));
                     $grid.append($badBox);
-                    window.CodeHighlighter.renderCode($badCode, topic.badCode, activeTheoryLang);
                 }
 
                 if (topic.goodCode) {
                     const $goodBox = $("<div>").addClass("compare-box");
-                    $goodBox.append($("<span>").addClass("compare-label good").text("Добре ✅"));
-                    const $goodWrap = $("<div>").addClass("code-block-wrap");
-                    const $goodPre = $("<pre>");
-                    const $goodCode = $("<code>");
-                    $goodPre.append($goodCode);
-                    $goodWrap.append($goodPre);
-                    $goodBox.append($goodWrap);
+                    $goodBox.append($("<span>").addClass("compare-label good").append(window.CodeIcons.check).append($("<span>").text("Добре")));
+                    $goodBox.append(buildCodeBlock(topic.goodCode, activeTheoryLang, fileExt));
                     $grid.append($goodBox);
-                    window.CodeHighlighter.renderCode($goodCode, topic.goodCode, activeTheoryLang);
                 }
 
                 $body.append($grid);
@@ -147,7 +152,7 @@ $(document).ready(function () {
 
             if (Array.isArray(topic.traps) && topic.traps.length > 0) {
                 const $traps = $("<div>").addClass("traps-box");
-                $traps.append($("<strong>").text("Типові пастки та акценти:"));
+                $traps.append($("<strong>").text("Типові пастки та акценти"));
                 const $ul = $("<ul>");
                 topic.traps.forEach(trap => {
                     $ul.append($("<li>").text(trap));
@@ -157,13 +162,13 @@ $(document).ready(function () {
             }
 
             if (Array.isArray(topic.resources) && topic.resources.length > 0) {
-                $body.append(buildResourcesBlock(topic.resources, "Матеріали до теми:"));
+                $body.append(buildResourcesBlock(topic.resources, "Матеріали до теми"));
             }
 
             const $actions = $("<div>").addClass("theory-card-actions");
             const $practiceBtn = $("<button>")
                 .attr("type", "button")
-                .addClass("primary-small-btn")
+                .addClass("primary-btn")
                 .text("Потренувати цю тему →")
                 .on("click", function () {
                     window.switchCodeSection(activeTheoryLang, { topicId: topic.id, autoGenerate: true });

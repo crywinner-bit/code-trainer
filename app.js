@@ -1,12 +1,23 @@
 window.CODE_LANGUAGES = {
-    cpp: { id: "cpp", name: "C++", hljs: "cpp", title: "C++ (Core Guidelines)" },
-    csharp: { id: "csharp", name: "C#", hljs: "csharp", title: "C# (.NET Conventions)" },
-    java: { id: "java", name: "Java", hljs: "java", title: "Java (Modern Style)" },
-    python: { id: "python", name: "Python", hljs: "python", title: "Python (PEP 8 & Idioms)" },
-    rust: { id: "rust", name: "Rust", hljs: "rust", title: "Rust (Ownership & Clippy)" }
+    cpp: { id: "cpp", name: "C++", hljs: "cpp", ext: "snippet.cpp", title: "C++ (Core Guidelines)" },
+    csharp: { id: "csharp", name: "C#", hljs: "csharp", ext: "Program.cs", title: "C# (.NET Conventions)" },
+    java: { id: "java", name: "Java", hljs: "java", ext: "Main.java", title: "Java (Modern Style)" },
+    python: { id: "python", name: "Python", hljs: "python", ext: "script.py", title: "Python (PEP 8 & Idioms)" },
+    rust: { id: "rust", name: "Rust", hljs: "rust", ext: "main.rs", title: "Rust (Ownership & Clippy)" }
 };
 
 window.CODE_LANGUAGE_ORDER = ["cpp", "csharp", "java", "python", "rust"];
+
+window.CodeIcons = {
+    pdf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+    book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
+    video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>',
+    slides: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
+    doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+    cross: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+    chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'
+};
 
 window.CodeDataStore = (function () {
     const cache = new Map();
@@ -19,7 +30,7 @@ window.CodeDataStore = (function () {
             return cache.get(langId);
         }
 
-       const response = await fetch(langId + ".json?v=5");
+        const response = await fetch(langId + ".json?v=6");
         if (!response.ok) {
             throw new Error("Не вдалося завантажити " + langId + ".json (" + response.status + ")");
         }
@@ -185,10 +196,10 @@ window.CodeTrainerAnalytics = (function () {
         const progressPct = Math.min(100, Math.round((todayTotal / DAILY_GOAL) * 100));
 
         const $badge = $("#streak-badge");
-        $badge.text(`🔥 ${streaks.current} дн.`);
+        $badge.text(`${streaks.current} дн.`);
         $badge.toggleClass("inactive", streaks.current === 0);
 
-        $("#daily-goal-text").text(`Сьогодні: ${todayTotal} / ${DAILY_GOAL}`);
+        $("#daily-goal-text").text(`${todayTotal} / ${DAILY_GOAL}`);
         $("#daily-progress-fill").css("width", progressPct + "%");
     }
 
@@ -213,7 +224,7 @@ window.CodeTrainerAnalytics = (function () {
             const stats = state.byLang[langId] || { total: 0, correct: 0 };
             const $row = $("<div>").addClass("breakdown-row");
             $row.append($("<span>").text(langMeta.name));
-            $row.append($("<strong>").text(`${stats.total} відповідей • ${formatPct(stats.correct, stats.total)}`));
+            $row.append($("<strong>").text(`${stats.total} відповідей · ${formatPct(stats.correct, stats.total)}`));
             $breakdown.append($row);
         });
 
@@ -282,11 +293,11 @@ window.CodeTrainerAnalytics = (function () {
 
         $("#open-analytics-btn").on("click", function () {
             renderModal();
-            $("#analytics-modal").css("display", "flex").hide().fadeIn(200);
+            $("#analytics-modal").css("display", "flex").hide().fadeIn(180);
         });
 
         $("#close-analytics-btn").on("click", function () {
-            $("#analytics-modal").fadeOut(200);
+            $("#analytics-modal").fadeOut(180);
         });
 
         $("#reset-analytics-btn").on("click", function () {
@@ -305,8 +316,8 @@ window.CodeTrainerAnalytics = (function () {
 
 $(document).ready(function () {
     const THEME_STORAGE_KEY = "codeTrainerTheme";
-    const MOON_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>';
-    const SUN_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5h-1v3h2V2h-1zm0 17h-1v3h2v-3h-1zM4.22 5.64l1.42-1.42 2.12 2.12-1.42 1.42-2.12-2.12zm12.02 12.02 1.42-1.42 2.12 2.12-1.42 1.42-2.12-2.12zM2 11v2h3v-2H2zm17 0v2h3v-2h-3zM4.22 18.36l2.12-2.12 1.42 1.42-2.12 2.12-1.42-1.42zm12.02-12.02 2.12-2.12 1.42 1.42-2.12 2.12-1.42-1.42z"/></svg>';
+    const MOON_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+    const SUN_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
 
     function syncTheme() {
         const isDark = document.documentElement.classList.contains("dark-theme");
@@ -331,7 +342,10 @@ $(document).ready(function () {
 
     function switchMainSection(sectionName, payload) {
         $(".main-nav-btn").removeClass("active");
-        $(`.main-nav-btn[data-section="${sectionName}"]`).addClass("active");
+        const $activeTab = $(`.main-nav-btn[data-section="${sectionName}"]`).addClass("active");
+        if ($activeTab.length && typeof $activeTab[0].scrollIntoView === "function") {
+            $activeTab[0].scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+        }
 
         $("#section-practice, #section-flashcards, #section-theory").addClass("hidden");
         $("#app-container").toggleClass("wide-container", sectionName === "theory");
@@ -351,6 +365,32 @@ $(document).ready(function () {
 
     $(".main-nav-btn").on("click", function () {
         switchMainSection($(this).data("section"));
+    });
+
+    $(document).on("click", ".code-copy-btn", function (event) {
+        event.stopPropagation();
+        const $btn = $(this);
+        const targetId = $btn.data("copy-target");
+        const $codeEl = targetId
+            ? $("#" + targetId)
+            : $btn.closest(".code-block-wrap").find("code").first();
+        const text = $codeEl.text();
+        if (!text) return;
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+                $btn.addClass("copied").text("Скопійовано");
+                setTimeout(function () {
+                    $btn.removeClass("copied").text("Копіювати");
+                }, 1400);
+            }).catch(function () {});
+        }
+    });
+
+    $(".modal-overlay").on("click", function (event) {
+        if (event.target === this) {
+            $(this).fadeOut(180);
+        }
     });
 
     syncTheme();

@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Code Trainer — C++, C#, Java, Python, Rust</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link id="hljs-theme-light" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github.min.css">
     <link id="hljs-theme-dark" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css" disabled>
     <script>
@@ -13,8 +16,8 @@
             document.getElementById("hljs-theme-dark").disabled = false;
         }
     </script>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%230f172a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='41' font-family='Consolas,monospace' font-size='24' font-weight='800' fill='%23ffffff' text-anchor='middle'%3E%26lt;/%26gt;%3C/text%3E%3Ccircle cx='51' cy='14' r='5' fill='%2310b981'/%3E%3C/svg%3E">
-    <link rel="stylesheet" href="style.css?v=5">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23C85A32'/%3E%3Ctext x='32' y='41' font-family='Georgia,serif' font-size='26' font-weight='700' fill='%23FAF8F5' text-anchor='middle'%3E%26lt;/%26gt;%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="style.css?v=6">
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/cpp.min.js" defer></script>
@@ -22,65 +25,76 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/java.min.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/python.min.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/rust.min.js" defer></script>
-   <script src="app.js?v=5" defer></script>
-    <script src="theory.js?v=5" defer></script>
-    <script src="flashcards.js?v=5" defer></script>
-    <script src="practice.js?v=5" defer></script>
+    <script src="app.js?v=6" defer></script>
+    <script src="theory.js?v=6" defer></script>
+    <script src="flashcards.js?v=6" defer></script>
+    <script src="practice.js?v=6" defer></script>
 </head>
 <body>
-    <div id="app-container" class="app-container">
-        <div class="top-bar">
+    <header class="site-header">
+        <div class="header-inner">
             <div class="brand-group">
-                <svg class="brand-icon" viewBox="0 0 64 64" aria-hidden="true">
-                    <defs>
-                        <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0%" stop-color="#2563eb"/>
-                            <stop offset="100%" stop-color="#0f172a"/>
-                        </linearGradient>
-                    </defs>
-                    <rect width="64" height="64" rx="16" fill="url(#brandGrad)"/>
-                    <text x="32" y="41" font-family="Consolas, monospace" font-size="24" font-weight="800" fill="#ffffff" text-anchor="middle">&lt;/&gt;</text>
-                    <circle cx="51" cy="14" r="5" fill="#10b981"/>
-                </svg>
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                </span>
                 <h1 class="app-title">Code Trainer</h1>
             </div>
-            <div class="top-actions">
-                <button type="button" id="theme-toggle-btn" class="dict-btn theme-btn" aria-label="Перемкнути тему" title="Темна тема"></button>
-                <button type="button" id="open-cards-index-btn" class="dict-btn">Шпаргалка</button>
-                <button type="button" id="open-settings-btn" class="dict-btn settings-btn">API</button>
+
+            <div class="header-right">
+                <button type="button" id="open-analytics-btn" class="streak-pill" title="Відкрити аналітику навчання">
+                    <span class="streak-pill-top">
+                        <span class="streak-flame" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                        </span>
+                        <span id="streak-badge" class="streak-badge">0 дн.</span>
+                        <span class="streak-sep">&middot;</span>
+                        <span id="daily-goal-text" class="daily-goal-text">0 / 15</span>
+                    </span>
+                    <span class="daily-progress-track">
+                        <span id="daily-progress-fill" class="daily-progress-fill" style="width: 0%;"></span>
+                    </span>
+                </button>
+
+                <div class="top-actions">
+                    <button type="button" id="open-cards-index-btn" class="ghost-btn" title="Шпаргалка правил">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+                        <span class="btn-label">Шпаргалка</span>
+                    </button>
+                    <button type="button" id="open-settings-btn" class="ghost-btn accent-ghost-btn" title="Налаштування Gemini API">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg>
+                        <span>API</span>
+                    </button>
+                    <button type="button" id="theme-toggle-btn" class="icon-btn theme-btn" aria-label="Перемкнути тему" title="Темна тема"></button>
+                </div>
             </div>
         </div>
 
-        <button type="button" id="open-analytics-btn" class="streak-strip" title="Відкрити аналітику навчання">
-            <div class="streak-strip-top">
-                <span id="streak-badge" class="streak-badge">🔥 0 дн.</span>
-                <span id="daily-goal-text" class="daily-goal-text">Сьогодні: 0 / 15</span>
-                <span class="streak-link">Аналітика &rsaquo;</span>
+        <nav class="main-nav-wrap" aria-label="Основна навігація">
+            <div class="main-nav">
+                <button type="button" class="main-nav-btn active" data-section="cpp">C++</button>
+                <button type="button" class="main-nav-btn" data-section="csharp">C#</button>
+                <button type="button" class="main-nav-btn" data-section="java">Java</button>
+                <button type="button" class="main-nav-btn" data-section="python">Python</button>
+                <button type="button" class="main-nav-btn" data-section="rust">Rust</button>
+                <span class="nav-divider" aria-hidden="true"></span>
+                <button type="button" class="main-nav-btn" data-section="flashcards">Картки</button>
+                <button type="button" class="main-nav-btn" data-section="theory">Теорія</button>
             </div>
-            <div class="daily-progress-track">
-                <div id="daily-progress-fill" class="daily-progress-fill" style="width: 0%;"></div>
-            </div>
-        </button>
-
-        <nav class="main-nav">
-            <button type="button" class="main-nav-btn active" data-section="cpp">C++</button>
-            <button type="button" class="main-nav-btn" data-section="csharp">C#</button>
-            <button type="button" class="main-nav-btn" data-section="java">Java</button>
-            <button type="button" class="main-nav-btn" data-section="python">Python</button>
-            <button type="button" class="main-nav-btn" data-section="rust">Rust</button>
-            <button type="button" class="main-nav-btn" data-section="flashcards">Картки</button>
-            <button type="button" class="main-nav-btn" data-section="theory">Теорія</button>
         </nav>
+    </header>
 
+    <main id="app-container" class="app-container">
         <section id="section-practice" class="app-section">
-            <div class="grammar-controls">
-                <div class="grammar-header-row">
+            <div class="section-controls">
+                <div class="section-header-row">
                     <h2 id="practice-section-title" class="section-subtitle">C++ (Core Guidelines)</h2>
-                    <button type="button" id="generate-practice-btn" class="primary-small-btn">Нові задачі</button>
+                    <button type="button" id="generate-practice-btn" class="primary-btn">Нові задачі</button>
                 </div>
 
                 <div class="topic-row">
-                    <select id="practice-topic-select" class="topic-select"></select>
+                    <div class="select-wrap">
+                        <select id="practice-topic-select" class="topic-select"></select>
+                    </div>
                     <label class="deep-toggle" title="Використовувати thinkingLevel: low для складних задач (UB, lifetimes, багатопотоковість)">
                         <input type="checkbox" id="deep-thinking-checkbox">
                         <span>Глибокий розбір</span>
@@ -95,7 +109,7 @@
                 </div>
 
                 <div id="syntax-submode-bar" class="submode-bar hidden">
-                    <span>Формат відповіді:</span>
+                    <span>Формат відповіді</span>
                     <div class="submode-pills">
                         <button type="button" class="submode-btn active" data-syntax-input="choice">4 варіанти</button>
                         <button type="button" class="submode-btn" data-syntax-input="typing">Введення коду</button>
@@ -105,76 +119,93 @@
 
             <div id="practice-api-notice" class="api-notice hidden">
                 <p>Для генерації завдань із коду вкажіть свій ключ Gemini API. Він зберігається лише локально у вашому браузері.</p>
-                <button type="button" id="open-settings-inline-btn" class="restart-btn">Налаштувати Gemini API</button>
+                <button type="button" id="open-settings-inline-btn" class="primary-btn">Налаштувати Gemini API</button>
             </div>
 
-            <div id="practice-workspace" class="grammar-workspace">
-                <div id="practice-card" class="card code-task-card">
+            <div id="practice-workspace" class="workspace">
+                <article id="practice-card" class="editorial-card code-task-card">
                     <div class="task-meta-row">
-                        <span id="practice-tag" class="grammar-tag hidden"></span>
-                        <span id="practice-rag-badge" class="rag-badge hidden">За конспектом</span>
+                        <span id="practice-tag" class="meta-pill hidden"></span>
+                        <span id="practice-rag-badge" class="meta-pill rag-pill hidden">За конспектом</span>
                     </div>
                     <p id="practice-prompt" class="task-question">Натисніть «Нові задачі», щоб почати тренування</p>
                     <div id="practice-code-wrap" class="code-block-wrap hidden">
+                        <div class="code-block-header">
+                            <span id="practice-code-filename" class="code-filename">snippet.cpp</span>
+                            <button type="button" class="code-copy-btn" data-copy-target="practice-code" title="Скопіювати код">Копіювати</button>
+                        </div>
                         <pre><code id="practice-code"></code></pre>
                     </div>
-                    <small id="practice-hint" class="card-hint">Оберіть тему та режим завдань</small>
-                </div>
+                    <p id="practice-hint" class="card-hint">Оберіть тему та режим завдань</p>
+                </article>
 
-                <div class="step-navigation">
-                    <button type="button" id="practice-prev-btn" class="nav-btn">&larr;</button>
-                    <span id="practice-step-counter" class="step-counter">0/0</span>
-                    <button type="button" id="practice-next-btn" class="nav-btn">&rarr;</button>
-                </div>
+                <div id="practice-choice-wrapper" class="choice-grid"></div>
 
-                <div id="practice-choice-wrapper" class="choice-grid code-choice-grid"></div>
-
-                <div id="practice-typing-wrapper" class="input-wrapper grammar-typing-row hidden">
+                <div id="practice-typing-wrapper" class="typing-row hidden">
                     <input type="text" id="practice-input" class="code-input" placeholder="Впишіть пропущений фрагмент коду..." autocomplete="off" spellcheck="false">
-                    <button type="button" id="practice-check-btn" class="check-btn">Перевірити</button>
+                    <button type="button" id="practice-check-btn" class="primary-btn">Перевірити</button>
                 </div>
 
                 <div id="practice-explain-wrapper" class="explain-wrapper hidden">
                     <textarea id="practice-explain-input" class="explain-textarea" rows="3" placeholder="Опишіть своїми словами, що робить код, де ризик або як покращити (можна коротко)..."></textarea>
                     <div class="explain-actions">
-                        <button type="button" id="explain-reveal-btn" class="primary-small-btn">Показати еталон (0 токенів)</button>
-                        <button type="button" id="explain-ai-btn" class="secondary-small-btn">Перевірити через AI</button>
+                        <button type="button" id="explain-reveal-btn" class="primary-btn">Показати еталон (0 токенів)</button>
+                        <button type="button" id="explain-ai-btn" class="secondary-btn-inline">Перевірити через AI</button>
                     </div>
                     <div id="explain-ai-result" class="ai-grade-box hidden"></div>
                     <div id="explain-self-actions" class="flashcard-actions hidden">
-                        <button type="button" id="explain-repeat-btn" class="flash-btn repeat-btn">Повторити</button>
-                        <button type="button" id="explain-know-btn" class="flash-btn know-btn">Зрозумів</button>
+                        <button type="button" id="explain-repeat-btn" class="action-btn repeat-btn">Повторити</button>
+                        <button type="button" id="explain-know-btn" class="action-btn know-btn">Зрозумів</button>
                     </div>
                 </div>
 
                 <div id="practice-error" class="error-message"></div>
 
-                <div id="practice-feedback" class="grammar-feedback hidden">
+                <div id="practice-feedback" class="editorial-feedback hidden">
                     <div id="practice-feedback-status" class="feedback-status"></div>
                     <div id="practice-feedback-code-wrap" class="code-block-wrap compact hidden">
+                        <div class="code-block-header">
+                            <span id="practice-feedback-filename" class="code-filename">refactored.cpp</span>
+                            <button type="button" class="code-copy-btn" data-copy-target="practice-feedback-code" title="Скопіювати код">Копіювати</button>
+                        </div>
                         <pre><code id="practice-feedback-code"></code></pre>
                     </div>
                     <p id="practice-feedback-explanation" class="feedback-explanation"></p>
                 </div>
 
-                <div class="stats-section">
-                    <h3 class="stats-title">Статистика раунду</h3>
-                    <div class="stats-counters">
-                        <div class="stat-item correct"><span>Вірно</span><strong id="practice-correct-count">0</strong></div>
-                        <div class="stat-item wrong"><span>Невірно</span><strong id="practice-wrong-count">0</strong></div>
+                <div class="round-footer-bar">
+                    <div class="step-navigation">
+                        <button type="button" id="practice-prev-btn" class="nav-btn" aria-label="Попередня задача">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                        </button>
+                        <span id="practice-step-counter" class="step-counter">0 / 0</span>
+                        <button type="button" id="practice-next-btn" class="nav-btn" aria-label="Наступна задача">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                        </button>
+                    </div>
+
+                    <div class="inline-stats" aria-label="Статистика раунду">
+                        <span class="inline-stat correct">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                            <strong id="practice-correct-count">0</strong>
+                        </span>
+                        <span class="inline-stat wrong">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                            <strong id="practice-wrong-count">0</strong>
+                        </span>
                     </div>
                 </div>
             </div>
         </section>
 
         <section id="section-flashcards" class="app-section hidden">
-            <div class="grammar-controls">
-                <div class="grammar-header-row">
+            <div class="section-controls">
+                <div class="section-header-row">
                     <h2 class="section-subtitle">Картки гарного тону</h2>
-                    <button type="button" id="restart-flashcards-btn" class="primary-small-btn">Перемішати</button>
+                    <button type="button" id="restart-flashcards-btn" class="primary-btn">Перемішати</button>
                 </div>
 
-                <div class="mode-switcher theory-switcher">
+                <div class="mode-switcher filter-switcher">
                     <button type="button" class="flash-lang-btn active" data-flash-lang="all">Усі мови</button>
                     <button type="button" class="flash-lang-btn" data-flash-lang="cpp">C++</button>
                     <button type="button" class="flash-lang-btn" data-flash-lang="csharp">C#</button>
@@ -184,52 +215,64 @@
                 </div>
             </div>
 
-            <div id="flashcard-box" class="card code-flashcard">
+            <article id="flashcard-box" class="editorial-card code-flashcard">
                 <div class="task-meta-row">
-                    <span id="flashcard-lang-badge" class="grammar-tag">C++</span>
+                    <span id="flashcard-lang-badge" class="meta-pill">C++</span>
                     <span id="flashcard-side-badge" class="side-badge bad">Питання / Антипатерн</span>
                 </div>
                 <div id="flashcard-title" class="flashcard-title">Завантаження карток...</div>
                 <div id="flashcard-code-wrap" class="code-block-wrap hidden">
+                    <div class="code-block-header">
+                        <span id="flashcard-code-filename" class="code-filename">snippet.cpp</span>
+                        <button type="button" class="code-copy-btn" data-copy-target="flashcard-code" title="Скопіювати код">Копіювати</button>
+                    </div>
                     <pre><code id="flashcard-code"></code></pre>
                 </div>
                 <p id="flashcard-note" class="flashcard-note hidden"></p>
-                <small id="flashcard-hint" class="card-hint">Натисніть на картку, щоб побачити ідіоматичне рішення</small>
-            </div>
-
-            <div class="step-navigation">
-                <span id="flashcard-counter" class="step-counter">Вивчено: 0/0</span>
-            </div>
+                <p id="flashcard-hint" class="card-hint">Натисніть на картку, щоб побачити ідіоматичне рішення</p>
+            </article>
 
             <div id="flashcard-actions" class="flashcard-actions hidden">
-                <button type="button" id="repeat-card-btn" class="flash-btn repeat-btn">Повторити</button>
-                <button type="button" id="know-card-btn" class="flash-btn know-btn">Знаю</button>
+                <button type="button" id="repeat-card-btn" class="action-btn repeat-btn">Повторити</button>
+                <button type="button" id="know-card-btn" class="action-btn know-btn">Знаю</button>
             </div>
 
             <div id="flashcard-error" class="error-message"></div>
 
-            <div class="stats-section">
-                <h3 class="stats-title">Сесія карток</h3>
-                <div class="stats-counters">
-                    <div class="stat-item correct"><span>Вивчено</span><strong id="flashcard-known-count">0</strong></div>
-                    <div class="stat-item wrong"><span>Повторень</span><strong id="flashcard-repeat-count">0</strong></div>
+            <div class="round-footer-bar">
+                <span id="flashcard-counter" class="step-counter">Вивчено: 0/0</span>
+                <div class="inline-stats" aria-label="Сесія карток">
+                    <span class="inline-stat correct">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                        <strong id="flashcard-known-count">0</strong>
+                    </span>
+                    <span class="inline-stat repeat">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                        <strong id="flashcard-repeat-count">0</strong>
+                    </span>
                 </div>
             </div>
         </section>
 
         <section id="section-theory" class="app-section hidden">
-            <div class="mode-switcher theory-switcher">
-                <button type="button" class="theory-tab-btn active" data-theory="cpp">C++</button>
-                <button type="button" class="theory-tab-btn" data-theory="csharp">C#</button>
-                <button type="button" class="theory-tab-btn" data-theory="java">Java</button>
-                <button type="button" class="theory-tab-btn" data-theory="python">Python</button>
-                <button type="button" class="theory-tab-btn" data-theory="rust">Rust</button>
+            <div class="section-controls">
+                <div class="mode-switcher filter-switcher">
+                    <button type="button" class="theory-tab-btn active" data-theory="cpp">C++</button>
+                    <button type="button" class="theory-tab-btn" data-theory="csharp">C#</button>
+                    <button type="button" class="theory-tab-btn" data-theory="java">Java</button>
+                    <button type="button" class="theory-tab-btn" data-theory="python">Python</button>
+                    <button type="button" class="theory-tab-btn" data-theory="rust">Rust</button>
+                </div>
+
+                <div class="search-field-wrap">
+                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="text" id="theory-search-input" class="search-input" placeholder="Пошук по темах, правилах або пастках...">
+                </div>
             </div>
 
-            <input type="text" id="theory-search-input" class="dict-search-input theory-search" placeholder="Пошук по темах, правилам або пастках...">
             <div id="theory-content" class="theory-content"></div>
         </section>
-    </div>
+    </main>
 
     <div id="practice-result-modal" class="modal-overlay">
         <div class="modal-content">
@@ -237,10 +280,10 @@
             <p id="practice-modal-score" class="modal-score"></p>
             <p id="practice-modal-level" class="modal-level"></p>
             <div id="practice-mistakes-wrapper" class="mistakes-wrapper">
-                <h4 class="mistakes-title">Розбір помилок:</h4>
+                <h4 class="mistakes-title">Розбір помилок</h4>
                 <div id="practice-mistakes-list" class="mistakes-list"></div>
             </div>
-            <button type="button" id="practice-restart-btn" class="restart-btn">Згенерувати нові задачі</button>
+            <button type="button" id="practice-restart-btn" class="primary-btn full-width">Згенерувати нові задачі</button>
             <button type="button" id="practice-close-result-btn" class="secondary-btn">Закрити</button>
         </div>
     </div>
@@ -251,34 +294,34 @@
             <p id="flash-modal-score" class="modal-score"></p>
             <p id="flash-modal-level" class="modal-level"></p>
             <div id="flash-mistakes-wrapper" class="mistakes-wrapper">
-                <h4 class="mistakes-title">Картки, що поверталися на повтор:</h4>
+                <h4 class="mistakes-title">Картки, що поверталися на повтор</h4>
                 <div id="flash-mistakes-list" class="mistakes-list"></div>
             </div>
-            <button type="button" id="flash-modal-restart-btn" class="restart-btn">Почати заново</button>
+            <button type="button" id="flash-modal-restart-btn" class="primary-btn full-width">Почати заново</button>
             <button type="button" id="flash-modal-close-btn" class="secondary-btn">Закрити</button>
         </div>
     </div>
 
     <div id="cards-index-modal" class="modal-overlay">
         <div class="modal-content dict-modal-content">
-            <div class="dict-modal-header">
+            <div class="modal-header">
                 <h2>Шпаргалка правил (<span id="total-cards-count">0</span>)</h2>
-                <button type="button" id="close-cards-index-btn" class="close-modal-btn">&times;</button>
+                <button type="button" id="close-cards-index-btn" class="close-modal-btn" aria-label="Закрити">&times;</button>
             </div>
-            <input type="text" id="cards-index-search" class="dict-search-input" placeholder="Пошук за мовою, темою або кодом...">
+            <input type="text" id="cards-index-search" class="modal-input" placeholder="Пошук за мовою, темою або кодом...">
             <div id="cards-index-list" class="dictionary-list"></div>
         </div>
     </div>
 
     <div id="settings-modal" class="modal-overlay">
         <div class="modal-content settings-modal-content">
-            <div class="dict-modal-header">
+            <div class="modal-header">
                 <h2>Налаштування Gemini API</h2>
-                <button type="button" id="close-settings-btn" class="close-modal-btn">&times;</button>
+                <button type="button" id="close-settings-btn" class="close-modal-btn" aria-label="Закрити">&times;</button>
             </div>
             <div class="settings-form">
                 <label class="settings-label" for="api-key-input">Gemini API Key (зберігається локально)</label>
-                <input type="password" id="api-key-input" class="dict-search-input" placeholder="AIzaSy... або AQ...">
+                <input type="password" id="api-key-input" class="modal-input" placeholder="AIzaSy... або AQ...">
 
                 <div class="settings-label-row">
                     <label class="settings-label" for="model-select">Модель Gemini</label>
@@ -308,16 +351,16 @@
                 </div>
 
                 <div id="settings-status" class="settings-status"></div>
-                <button type="button" id="save-settings-btn" class="restart-btn">Зберегти налаштування</button>
+                <button type="button" id="save-settings-btn" class="primary-btn full-width">Зберегти налаштування</button>
             </div>
         </div>
     </div>
 
     <div id="analytics-modal" class="modal-overlay">
         <div class="modal-content settings-modal-content">
-            <div class="dict-modal-header">
+            <div class="modal-header">
                 <h2>Статистика та серії</h2>
-                <button type="button" id="close-analytics-btn" class="close-modal-btn">&times;</button>
+                <button type="button" id="close-analytics-btn" class="close-modal-btn" aria-label="Закрити">&times;</button>
             </div>
 
             <div class="analytics-kpi-grid">
