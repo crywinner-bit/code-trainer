@@ -14,7 +14,19 @@
         "Необережний autoboxing у циклі (Long sum = 0L; sum += i;) створює мільйони зайвих об'єктів у купі.",
         "Розпакування (unboxing) змінної Integer зі значенням null кидає NullPointerException."
       ],
-      "promptNotes": "Java primitives vs boxed wrappers, autoboxing/unboxing performance overhead and NPE on null wrapper, Integer cache -128..127 trap with == vs Objects.equals."
+      "promptNotes": "Java primitives vs boxed wrappers, autoboxing/unboxing performance overhead and NPE on null wrapper, Integer cache -128..127 trap with == vs Objects.equals.",
+      "resources": [
+        {
+          "type": "book",
+          "title": "Metanit (рос): Підручник Java",
+          "url": "https://metanit.com/java/tutorial/"
+        },
+        {
+          "type": "doc",
+          "title": "Java 21 API: Integer",
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Integer.html"
+        }
+      ]
     },
     {
       "id": "java-02-strings-builder",
@@ -27,7 +39,19 @@
         "Оператор + у циклі створює новий StringBuilder і новий String на кожній ітерації (O(N²)).",
         "Для багаторядкових рядків у Java 15+ використовуйте Text Blocks (\"\"\"...\"\"\")."
       ],
-      "promptNotes": "Java String immutability, String Pool, == vs Objects.equals / literal.equals(var) NPE safety, StringBuilder/String.join over += in loops, Java 15+ text blocks."
+      "promptNotes": "Java String immutability, String Pool, == vs Objects.equals / literal.equals(var) NPE safety, StringBuilder/String.join over += in loops, Java 15+ text blocks.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Java 21 API: String",
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html"
+        },
+        {
+          "type": "doc",
+          "title": "Java 21 API: StringBuilder",
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/StringBuilder.html"
+        }
+      ]
     },
     {
       "id": "java-03-encapsulation-immutability",
@@ -40,7 +64,14 @@
         "Повернення внутрішнього змінюваного списку напряму дозволяє зовнішньому коду зламати інваріанти класу.",
         "У Java 17+ для незмінних класів даних замість десятків рядків шаблонного коду використовуйте record."
       ],
-      "promptNotes": "Effective Java encapsulation, minimize mutability, final reference does not make object immutable, defensive copying (List.copyOf), private fields."
+      "promptNotes": "Effective Java encapsulation, minimize mutability, final reference does not make object immutable, defensive copying (List.copyOf), private fields.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Dev.java: Classes & Objects",
+          "url": "https://dev.java/learn/classes-objects/"
+        }
+      ]
     },
     {
       "id": "java-04-equals-hashcode-contract",
@@ -53,7 +84,19 @@
         "Зміна поля, що бере участь у hashCode(), після додавання об'єкта в HashSet робить об'єкт недосяжним для contains() і remove().",
         "Завжди перевизначайте toString() для зрозумілих логів і дебагу."
       ],
-      "promptNotes": "Effective Java equals/hashCode contract (reflexive, symmetric, transitive, consistent), overriding equals without hashCode breaks HashMap/HashSet, accidental overloading equals(MyType) caught by @Override, mutable key trap."
+      "promptNotes": "Effective Java equals/hashCode contract (reflexive, symmetric, transitive, consistent), overriding equals without hashCode breaks HashMap/HashSet, accidental overloading equals(MyType) caught by @Override, mutable key trap.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Java 21 API: Object",
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html"
+        },
+        {
+          "type": "doc",
+          "title": "Java 21 API: Objects",
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Objects.html"
+        }
+      ]
     },
     {
       "id": "java-05-inheritance-composition",
@@ -66,7 +109,14 @@
         "Статичні методи не є поліморфними — вони приховуються, а не перевизначаються.",
         "Клас може наслідувати один клас і реалізовувати скільки завгодно інтерфейсів (з default-методами у Java 8+)."
       ],
-      "promptNotes": "Favor composition over inheritance (Effective Java), @Override annotation, calling overridable method from constructor NPE pitfall, static methods are hidden not overridden, abstract class vs interface."
+      "promptNotes": "Favor composition over inheritance (Effective Java), @Override annotation, calling overridable method from constructor NPE pitfall, static methods are hidden not overridden, abstract class vs interface.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Dev.java: Inheritance",
+          "url": "https://dev.java/learn/inheritance/"
+        }
+      ]
     },
     {
       "id": "java-06-modern-records-sealed-switch",
@@ -79,7 +129,14 @@
         "record неявно final і не може наслідувати інші класи (але може реалізовувати інтерфейси).",
         "switch-вирази зі стрілкою (->) не мають провалювання (fall-through) і не потребують break."
       ],
-      "promptNotes": "Java 17/21 modern features: record (compact constructor validation, implicitly final), sealed classes/interfaces with permits, switch expressions (-> no fall-through), pattern matching for instanceof and switch."
+      "promptNotes": "Java 17/21 modern features: record (compact constructor validation, implicitly final), sealed classes/interfaces with permits, switch expressions (-> no fall-through), pattern matching for instanceof and switch.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Dev.java: Records",
+          "url": "https://dev.java/learn/records/"
+        }
+      ]
     },
     {
       "id": "java-07-generics-pecs",
@@ -92,7 +149,14 @@
         "Через type erasure не можна писати new T(), new List<String>[10] або obj instanceof List<String>.",
         "У List<? extends Number> можна читати Number, але не можна додавати елементи (крім null); у List<? super Integer> можна додавати Integer."
       ],
-      "promptNotes": "Java Generics, avoid raw types, invariance of List<Integer> vs List<Number>, array covariance ArrayStoreException, type erasure limitations, PECS (Producer Extends Consumer Super)."
+      "promptNotes": "Java Generics, avoid raw types, invariance of List<Integer> vs List<Number>, array covariance ArrayStoreException, type erasure limitations, PECS (Producer Extends Consumer Super).",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Dev.java: Generics",
+          "url": "https://dev.java/learn/generics/"
+        }
+      ]
     },
     {
       "id": "java-08-collections-framework",
@@ -105,7 +169,19 @@
         "List.of(...) і Map.of(...) створюють незмінні колекції, які НЕ приймають null і кидають UnsupportedOperationException при спробі змін.",
         "Arrays.asList(...) повертає список фіксованого розміру: set() працює, а add()/remove() кидають UnsupportedOperationException."
       ],
-      "promptNotes": "Program to interfaces (List/Set/Map), ConcurrentModificationException in for-each vs removeIf/Iterator.remove, List.of/Map.of unmodifiable and null-hostile, Arrays.asList fixed-size pitfall."
+      "promptNotes": "Program to interfaces (List/Set/Map), ConcurrentModificationException in for-each vs removeIf/Iterator.remove, List.of/Map.of unmodifiable and null-hostile, Arrays.asList fixed-size pitfall.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Java 21 API: List",
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html"
+        },
+        {
+          "type": "doc",
+          "title": "Java 21 API: Map",
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Map.html"
+        }
+      ]
     },
     {
       "id": "java-09-sorting-comparators",
@@ -118,7 +194,14 @@
         "Посилання на методи (User::name, String::isBlank) чистіші за тривіальні лямбди u -> u.name().",
         "Компаратор має бути узгодженим (транзитивним і антисиметричним), інакше TimSort кине IllegalArgumentException."
       ],
-      "promptNotes": "Comparable<T> vs Comparator<T>, Comparator.comparingInt/thenComparing/reversed, integer subtraction overflow bug in comparators vs Integer.compare, method references (::)."
+      "promptNotes": "Comparable<T> vs Comparator<T>, Comparator.comparingInt/thenComparing/reversed, integer subtraction overflow bug in comparators vs Integer.compare, method references (::).",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Java 21 API: Comparator",
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Comparator.html"
+        }
+      ]
     },
     {
       "id": "java-10-exceptions-try-resources",
@@ -131,7 +214,14 @@
         "Порожній catch або ловіння Throwable/Exception «ковтає» критичні баги (як-от OutOfMemoryError чи NPE).",
         "Перевіряйте аргументи публічних методів одразу на вході (Objects.requireNonNull, IllegalArgumentException)."
       ],
-      "promptNotes": "Checked vs unchecked exceptions (RuntimeException), try-with-resources AutoCloseable and suppressed exceptions, never ignore exceptions with empty catch, fail-fast argument validation (Objects.requireNonNull)."
+      "promptNotes": "Checked vs unchecked exceptions (RuntimeException), try-with-resources AutoCloseable and suppressed exceptions, never ignore exceptions with empty catch, fail-fast argument validation (Objects.requireNonNull).",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Dev.java: Exceptions",
+          "url": "https://dev.java/learn/exceptions/"
+        }
+      ]
     },
     {
       "id": "java-11-streams-lambdas",
@@ -144,7 +234,14 @@
         "Зміна зовнішньої колекції всередині stream.forEach() — антипатерн (ламається в parallelStream); використовуйте .toList() або Collectors.",
         "У Java 16+ stream.toList() повертає НЕЗМІННИЙ список (на відміну від Collectors.toList())."
       ],
-      "promptNotes": "Java Stream API lazy intermediate vs terminal operations, single-use stream IllegalStateException, side-effect-free pipelines (map + toList instead of forEach mutating external list), Stream.toList() unmodifiable vs Collectors.toList()."
+      "promptNotes": "Java Stream API lazy intermediate vs terminal operations, single-use stream IllegalStateException, side-effect-free pipelines (map + toList instead of forEach mutating external list), Stream.toList() unmodifiable vs Collectors.toList().",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Java 21 API: Stream",
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html"
+        }
+      ]
     },
     {
       "id": "java-12-optional-idioms",
@@ -157,7 +254,14 @@
         "Не використовуйте Optional як поле класу, параметр методу або ключ у Map, і ніколи не повертайте null замість Optional.empty().",
         "Для порожньої колекції повертайте List.of(), а не Optional<List<T>>."
       ],
-      "promptNotes": "Optional<T> as return type only (not field/parameter), never return null for Optional, orElse eager vs orElseGet lazy evaluation, map/flatMap/orElseThrow instead of isPresent()+get(), empty collection over Optional<List>."
+      "promptNotes": "Optional<T> as return type only (not field/parameter), never return null for Optional, orElse eager vs orElseGet lazy evaluation, map/flatMap/orElseThrow instead of isPresent()+get(), empty collection over Optional<List>.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Java 21 API: Optional",
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Optional.html"
+        }
+      ]
     },
     {
       "id": "java-13-enums-java-time",
@@ -170,7 +274,14 @@
         "Ніколи не зберігайте enum.ordinal() у базі даних — зміна порядку констант зламає збережені дані (зберігайте name() або власний код).",
         "Порівняння enum безпечно й швидко виконувати через ==."
       ],
-      "promptNotes": "Java rich enums with fields/methods replacing int constants, never persist enum.ordinal(), == safe for enums, java.time (LocalDate, LocalDateTime, Instant, Duration) replacing legacy mutable java.util.Date/Calendar."
+      "promptNotes": "Java rich enums with fields/methods replacing int constants, never persist enum.ordinal(), == safe for enums, java.time (LocalDate, LocalDateTime, Instant, Duration) replacing legacy mutable java.util.Date/Calendar.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Java 21 API: java.time",
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/package-summary.html"
+        }
+      ]
     },
     {
       "id": "java-14-concurrency-basics",
@@ -183,7 +294,14 @@
         "Не забувайте закривати ExecutorService (у Java 19+ він реалізує AutoCloseable і працює з try-with-resources).",
         "Не використовуйте звичайний HashMap із кількох потоків при записі — використовуйте ConcurrentHashMap."
       ],
-      "promptNotes": "Java concurrency: ExecutorService over raw new Thread, volatile visibility vs non-atomic counter++ race condition, AtomicInteger, ConcurrentHashMap vs HashMap, Java 21 virtual threads."
+      "promptNotes": "Java concurrency: ExecutorService over raw new Thread, volatile visibility vs non-atomic counter++ race condition, AtomicInteger, ConcurrentHashMap vs HashMap, Java 21 virtual threads.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Java 21 API: java.util.concurrent",
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/package-summary.html"
+        }
+      ]
     }
   ],
   "flashcards": [
@@ -411,6 +529,33 @@
       "backTitle": "Кине UnsupportedOperationException — список має фіксований розмір масиву",
       "backCode": "List<String> list = new ArrayList<>(List.of(\"a\", \"b\"));\nlist.add(\"c\");",
       "explanation": "Arrays.asList обгортає фіксований масив; для змінюваного списку обгортайте в new ArrayList<>(...)."
+    }
+  ],
+  "resources": [
+    {
+      "type": "pdf",
+      "title": "Конспект Java (PDF)",
+      "url": "java-notes.pdf"
+    },
+    {
+      "type": "book",
+      "title": "Повний підручник Java на Metanit (рос)",
+      "url": "https://metanit.com/java/tutorial/"
+    },
+    {
+      "type": "book",
+      "title": "JavaRush — курс Java (укр/рос)",
+      "url": "https://javarush.com/"
+    },
+    {
+      "type": "doc",
+      "title": "Dev.java — Офіційний підручник Oracle",
+      "url": "https://dev.java/learn/"
+    },
+    {
+      "type": "doc",
+      "title": "Java 21 API (Javadoc)",
+      "url": "https://docs.oracle.com/en/java/javase/21/docs/api/"
     }
   ]
 }

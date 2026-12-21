@@ -14,7 +14,14 @@
         "Shadowing (повторне let x = ...) дозволяє змінити тип змінної без mut, на відміну від переприсвоєння mut-змінної.",
         "Позначайте змінні як mut лише тоді, коли їхній стан справді змінюється."
       ],
-      "promptNotes": "Rust immutability by default, let vs let mut, shadowing changing type vs mutation, expression-oriented blocks (if/match as expressions), trailing semicolon turning expression into unit ()."
+      "promptNotes": "Rust immutability by default, let vs let mut, shadowing changing type vs mutation, expression-oriented blocks (if/match as expressions), trailing semicolon turning expression into unit ().",
+      "resources": [
+        {
+          "type": "book",
+          "title": "Comprehensive Rust (укр)",
+          "url": "https://google.github.io/comprehensive-rust/uk/"
+        }
+      ]
     },
     {
       "id": "rust-02-strings-slices",
@@ -27,7 +34,19 @@
         "s.len() повертає кількість БАЙТІВ, а не символів (для кирилиці 'Привіт'.len() == 12).",
         "Зріз &s[0..1] на середині багатобайтного UTF-8 символу спричинить panic! у runtime."
       ],
-      "promptNotes": "String vs &str, &[T] vs &Vec<T>, Deref coercion, UTF-8 string indexing forbidden, len() returns bytes not chars, slicing UTF-8 char boundary panic."
+      "promptNotes": "String vs &str, &[T] vs &Vec<T>, Deref coercion, UTF-8 string indexing forbidden, len() returns bytes not chars, slicing UTF-8 char boundary panic.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Rust std: String",
+          "url": "https://doc.rust-lang.org/std/string/struct.String.html"
+        },
+        {
+          "type": "doc",
+          "title": "Rust std: str",
+          "url": "https://doc.rust-lang.org/std/primitive.str.html"
+        }
+      ]
     },
     {
       "id": "rust-03-ownership-move-copy",
@@ -40,7 +59,19 @@
         "Тип не може реалізувати Copy, якщо він або хоча б одне його поле реалізує Drop (наприклад, String).",
         "Функція drop(val) дозволяє звільнити ресурс достроково; викликати val.drop() напряму заборонено."
       ],
-      "promptNotes": "Rust ownership rules, move semantics vs Copy trait, Drop trait deterministic RAII, std::mem::drop vs explicit .drop() forbidden, preventing double free and use-after-free at compile time."
+      "promptNotes": "Rust ownership rules, move semantics vs Copy trait, Drop trait deterministic RAII, std::mem::drop vs explicit .drop() forbidden, preventing double free and use-after-free at compile time.",
+      "resources": [
+        {
+          "type": "book",
+          "title": "The Rust Book (рос): Володіння",
+          "url": "https://doc.rust-lang.ru/book/"
+        },
+        {
+          "type": "doc",
+          "title": "Rust std: Drop",
+          "url": "https://doc.rust-lang.org/std/ops/trait.Drop.html"
+        }
+      ]
     },
     {
       "id": "rust-04-borrowing-rules",
@@ -53,7 +84,14 @@
         "Уникайте звички «лікувати» всі помилки Borrow Checker викликами .clone() — спершу перевірте, чи достатньо звузити область позичання або скопіювати примітив.",
         "Спільне + змінне посилання одночасно неможливе навіть в одному потоці (aliasing XOR mutability)."
       ],
-      "promptNotes": "Aliasing XOR mutability (&T multiple vs single &mut T), iterator/reference invalidation prevented at compile time, Non-Lexical Lifetimes (NLL), avoiding knee-jerk .clone()."
+      "promptNotes": "Aliasing XOR mutability (&T multiple vs single &mut T), iterator/reference invalidation prevented at compile time, Non-Lexical Lifetimes (NLL), avoiding knee-jerk .clone().",
+      "resources": [
+        {
+          "type": "book",
+          "title": "Comprehensive Rust (укр): Позичання",
+          "url": "https://google.github.io/comprehensive-rust/uk/"
+        }
+      ]
     },
     {
       "id": "rust-05-lifetimes",
@@ -66,7 +104,14 @@
         "3 правила елізії (elision) дозволяють не писати 'a у простих випадках (одне вхідне посилання або метод із &self).",
         "'static у &'static str означає, що дані живуть до кінця програми (як рядкові літерали), але T: 'static у дженериках означає «T не містить нестатичних посилань»."
       ],
-      "promptNotes": "Rust lifetime annotations ('a), relating input and output borrow lifetimes, lifetime elision 3 rules (&self rule), structs holding references, 'static reference vs T: 'static bound."
+      "promptNotes": "Rust lifetime annotations ('a), relating input and output borrow lifetimes, lifetime elision 3 rules (&self rule), structs holding references, 'static reference vs T: 'static bound.",
+      "resources": [
+        {
+          "type": "book",
+          "title": "Comprehensive Rust (укр): Lifetimes",
+          "url": "https://google.github.io/comprehensive-rust/uk/"
+        }
+      ]
     },
     {
       "id": "rust-06-structs-methods",
@@ -79,7 +124,14 @@
         "Tuple structs (struct Meters(f64);) зручні для патерна Newtype, щоб компілятор не давав переплутати одиниці виміру.",
         "Поля структури приватні за замовчуванням навіть усередині публічної pub struct."
       ],
-      "promptNotes": "Rust structs, impl blocks, &self vs &mut self vs self (consuming), associated functions (Self::new), newtype pattern, #[derive(Debug, Clone, Copy, PartialEq, Eq)], field privacy by default."
+      "promptNotes": "Rust structs, impl blocks, &self vs &mut self vs self (consuming), associated functions (Self::new), newtype pattern, #[derive(Debug, Clone, Copy, PartialEq, Eq)], field privacy by default.",
+      "resources": [
+        {
+          "type": "book",
+          "title": "Metanit (рос): Структури в Rust",
+          "url": "https://metanit.com/rust/tutorial/"
+        }
+      ]
     },
     {
       "id": "rust-07-enums-pattern-matching",
@@ -92,7 +144,14 @@
         "Зіставлення match на не-Copy значенні може перемістити дані з варіанта, якщо не матчити за посиланням (&value).",
         "Моделюйте неможливі стани неможливими через enum замість кількох незалежних bool-прапорців."
       ],
-      "promptNotes": "Algebraic enums with payloads, exhaustive match checking, if let, let-else for early return, avoiding catch-all _ arm when enum may grow, making invalid states unrepresentable."
+      "promptNotes": "Algebraic enums with payloads, exhaustive match checking, if let, let-else for early return, avoiding catch-all _ arm when enum may grow, making invalid states unrepresentable.",
+      "resources": [
+        {
+          "type": "book",
+          "title": "The Rust Book (рос): Enum та match",
+          "url": "https://doc.rust-lang.ru/book/"
+        }
+      ]
     },
     {
       "id": "rust-08-option-result-errors",
@@ -105,7 +164,19 @@
         "unwrap_or(expensive()) завжди обчислює аргумент (лінивий аналог — unwrap_or_else(|| expensive())).",
         "Оператор ? автоматично викликає From::from для перетворення типу помилки в тип повернення функції."
       ],
-      "promptNotes": "Option<T>, Result<T, E>, ? error propagation with automatic From conversion, avoiding .unwrap() in production vs .expect()/unwrap_or_else, Option/Result combinators (map, and_then, ok_or)."
+      "promptNotes": "Option<T>, Result<T, E>, ? error propagation with automatic From conversion, avoiding .unwrap() in production vs .expect()/unwrap_or_else, Option/Result combinators (map, and_then, ok_or).",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Rust std: Option",
+          "url": "https://doc.rust-lang.org/std/option/enum.Option.html"
+        },
+        {
+          "type": "doc",
+          "title": "Rust std: Result",
+          "url": "https://doc.rust-lang.org/std/result/enum.Result.html"
+        }
+      ]
     },
     {
       "id": "rust-09-traits-dispatch",
@@ -118,7 +189,14 @@
         "Не кожен типаж є dyn-сумісним (object-safe): наприклад, методи, що повертають Self або мають дженерик-параметри, не працюють із dyn Trait.",
         "Реалізуйте From<A> for B замість Into<B> for A — Into згенерується автоматично."
       ],
-      "promptNotes": "Rust traits, static dispatch (monomorphization via generics / impl Trait) vs dynamic dispatch (Box<dyn Trait> / &dyn Trait vtable), orphan rule and newtype workaround, dyn compatibility (object safety), implement From to get Into."
+      "promptNotes": "Rust traits, static dispatch (monomorphization via generics / impl Trait) vs dynamic dispatch (Box<dyn Trait> / &dyn Trait vtable), orphan rule and newtype workaround, dyn compatibility (object safety), implement From to get Into.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Rust std: From / Into",
+          "url": "https://doc.rust-lang.org/std/convert/trait.From.html"
+        }
+      ]
     },
     {
       "id": "rust-10-generics-std-traits",
@@ -131,7 +209,14 @@
         "f64 реалізує PartialEq і PartialOrd, але НЕ Eq і НЕ Ord через NaN (NaN != NaN) — тому Vec<f64>.sort() не компілюється (потрібен sort_by з total_cmp).",
         "Debug ({:?}) призначений для розробників і виводиться автоматично, а Display ({}) — для кінцевих користувачів і пишеться вручну."
       ],
-      "promptNotes": "Rust generics monomorphization, where clauses for readability, minimal trait bounds, PartialEq/PartialOrd vs Eq/Ord (f64 NaN cannot be HashMap key or direct sort), Debug vs Display vs Default."
+      "promptNotes": "Rust generics monomorphization, where clauses for readability, minimal trait bounds, PartialEq/PartialOrd vs Eq/Ord (f64 NaN cannot be HashMap key or direct sort), Debug vs Display vs Default.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Rust std: fmt (Debug / Display)",
+          "url": "https://doc.rust-lang.org/std/fmt/index.html"
+        }
+      ]
     },
     {
       "id": "rust-11-collections-entry-api",
@@ -144,7 +229,19 @@
         "Перевірку порожності завжди пишіть як .is_empty(), а не .len() == 0 (правило Clippy).",
         "Для відомого розміру використовуйте Vec::with_capacity(n), щоб зменшити кількість реаллокацій."
       ],
-      "promptNotes": "Vec<T> (with_capacity, get() returning Option vs indexing panic), HashMap<K, V> Entry API (.entry().or_insert() / .or_insert_with()), Clippy is_empty() over len() == 0."
+      "promptNotes": "Vec<T> (with_capacity, get() returning Option vs indexing panic), HashMap<K, V> Entry API (.entry().or_insert() / .or_insert_with()), Clippy is_empty() over len() == 0.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Rust std: Vec",
+          "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html"
+        },
+        {
+          "type": "doc",
+          "title": "Rust std: HashMap",
+          "url": "https://doc.rust-lang.org/std/collections/struct.HashMap.html"
+        }
+      ]
     },
     {
       "id": "rust-12-iterators-closures",
@@ -157,7 +254,14 @@
         "Ітераторний ланцюжок без споживача (.collect(), .sum(), .count(), .for_each()) взагалі не виконується (компілятор видасть попередження must_use).",
         "Ключове слово move перед замиканням (move || ...) переносить володіння змінними всередину — обов'язково для передачі в інший потік."
       ],
-      "promptNotes": "Rust iterators (.iter(), .iter_mut(), .into_iter()), lazy evaluation requiring consumer (.collect(), .sum()), zero-cost abstractions eliminating bounds checks, closures Fn/FnMut/FnOnce and move closures."
+      "promptNotes": "Rust iterators (.iter(), .iter_mut(), .into_iter()), lazy evaluation requiring consumer (.collect(), .sum()), zero-cost abstractions eliminating bounds checks, closures Fn/FnMut/FnOnce and move closures.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Rust std: Iterator",
+          "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html"
+        }
+      ]
     },
     {
       "id": "rust-13-smart-pointers",
@@ -170,7 +274,19 @@
         "Два одночасних borrow_mut() на RefCell<T> спричинять panic! у runtime.",
         "Rc<T> не реалізує Send — його не можна передавати між потоками; для потоків використовуйте Arc<Mutex<T>>."
       ],
-      "promptNotes": "Box<T> for recursive types and heap allocation, Rc<T> single-threaded reference counting vs Arc<T> atomic thread-safe, RefCell<T> interior mutability runtime borrow panic, Weak<T> avoiding reference cycles."
+      "promptNotes": "Box<T> for recursive types and heap allocation, Rc<T> single-threaded reference counting vs Arc<T> atomic thread-safe, RefCell<T> interior mutability runtime borrow panic, Weak<T> avoiding reference cycles.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Rust std: Box",
+          "url": "https://doc.rust-lang.org/std/boxed/struct.Box.html"
+        },
+        {
+          "type": "doc",
+          "title": "Rust std: Rc / RefCell",
+          "url": "https://doc.rust-lang.org/std/rc/struct.Rc.html"
+        }
+      ]
     },
     {
       "id": "rust-14-concurrency-clippy",
@@ -183,7 +299,19 @@
         "Тримайте MutexGuard у мінімальній області видимості, щоб не блокувати інші потоки довше, ніж потрібно.",
         "Запускайте cargo clippy і cargo fmt регулярно — Clippy автоматично підказує ідіоматичний Rust."
       ],
-      "promptNotes": "Fearless concurrency in Rust, Send and Sync marker traits, Arc<Mutex<T>> protecting data inside Mutex, MutexGuard RAII unlock, std::thread::scope for borrowed stack data, mpsc channels, cargo clippy and cargo fmt."
+      "promptNotes": "Fearless concurrency in Rust, Send and Sync marker traits, Arc<Mutex<T>> protecting data inside Mutex, MutexGuard RAII unlock, std::thread::scope for borrowed stack data, mpsc channels, cargo clippy and cargo fmt.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Rust std: sync (Arc, Mutex)",
+          "url": "https://doc.rust-lang.org/std/sync/index.html"
+        },
+        {
+          "type": "doc",
+          "title": "Rust std: thread",
+          "url": "https://doc.rust-lang.org/std/thread/index.html"
+        }
+      ]
     }
   ],
   "flashcards": [
@@ -411,6 +539,33 @@
       "backTitle": ".expect() документує причину, чому значення гарантовано коректне, і дає зрозуміле повідомлення при збої",
       "backCode": "let re = Regex::new(r\"^\\d+$\").expect(\"hardcoded regex must be valid\");",
       "explanation": "У разі паніки повідомлення expect одразу вказує на порушений інваріант."
+    }
+  ],
+  "resources": [
+    {
+      "type": "pdf",
+      "title": "Конспект Rust (PDF)",
+      "url": "rust-notes.pdf"
+    },
+    {
+      "type": "book",
+      "title": "Google Comprehensive Rust (укр)",
+      "url": "https://google.github.io/comprehensive-rust/uk/"
+    },
+    {
+      "type": "book",
+      "title": "The Rust Book — Підручник Rust (рос)",
+      "url": "https://doc.rust-lang.ru/book/"
+    },
+    {
+      "type": "book",
+      "title": "Підручник Rust на Metanit (рос)",
+      "url": "https://metanit.com/rust/tutorial/"
+    },
+    {
+      "type": "doc",
+      "title": "Документація std (doc.rust-lang.org)",
+      "url": "https://doc.rust-lang.org/std/"
     }
   ]
 }

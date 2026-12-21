@@ -2,6 +2,73 @@ $(document).ready(function () {
     let activeTheoryLang = "cpp";
     let loadedTheoryData = null;
 
+    function extractYouTubeId(url) {
+        const match = String(url || "").match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+        return match ? match[1] : null;
+    }
+
+    function getResourceIcon(type) {
+        if (type === "pdf") return "📄";
+        if (type === "book") return "📘";
+        if (type === "video") return "🎬";
+        if (type === "slides") return "📊";
+        return "🔗";
+    }
+
+    function buildResourceChip(res) {
+        const ytId = res.type === "video" ? extractYouTubeId(res.url) : null;
+        if (ytId) {
+            const $wrap = $("<div>").addClass("video-resource-wrap");
+            const $row = $("<div>").addClass("resource-chip-group");
+            const $toggleBtn = $("<button>")
+                .attr("type", "button")
+                .addClass("resource-chip video-chip")
+                .text("🎬 " + res.title);
+            const $extLink = $("<a>")
+                .addClass("resource-ext-btn")
+                .attr({ href: res.url, target: "_blank", rel: "noopener noreferrer", title: "Відкрити на YouTube" })
+                .text("↗");
+            const $playerBox = $("<div>").addClass("video-embed-box hidden");
+
+            $toggleBtn.on("click", function () {
+                if ($playerBox.is(":empty")) {
+                    const $iframe = $("<iframe>").attr({
+                        src: "https://www.youtube.com/embed/" + ytId,
+                        title: res.title,
+                        allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture",
+                        allowfullscreen: true
+                    });
+                    $playerBox.append($iframe);
+                }
+                $playerBox.toggleClass("hidden");
+            });
+
+            $row.append($toggleBtn, $extLink);
+            $wrap.append($row, $playerBox);
+            return $wrap;
+        }
+
+        return $("<a>")
+            .addClass("resource-chip" + (res.type === "pdf" ? " pdf-chip" : ""))
+            .attr({ href: res.url, target: "_blank", rel: "noopener noreferrer" })
+            .text(getResourceIcon(res.type) + " " + res.title);
+    }
+
+    function buildResourcesBlock(resources, headingText) {
+        const $box = $("<div>").addClass("resources-box");
+        if (headingText) {
+            $box.append($("<div>").addClass("resources-title").text(headingText));
+        }
+        const $list = $("<div>").addClass("resources-list");
+        resources.forEach(res => {
+            if (res && res.url && res.title) {
+                $list.append(buildResourceChip(res));
+            }
+        });
+        $box.append($list);
+        return $box;
+    }
+
     function renderTheoryTopics(filterText) {
         const $container = $("#theory-content");
         $container.empty();
@@ -10,6 +77,10 @@ $(document).ready(function () {
 
         const query = String(filterText || "").trim().toLowerCase();
         $container.append($("<div>").addClass("theory-summary").text(loadedTheoryData.guidelineSummary));
+
+        if (!query && Array.isArray(loadedTheoryData.resources) && loadedTheoryData.resources.length > 0) {
+            $container.append(buildResourcesBlock(loadedTheoryData.resources, "Підручники, документація та PDF-конспект:"));
+        }
 
         const topics = Array.isArray(loadedTheoryData.topics) ? loadedTheoryData.topics : [];
         const matched = topics.filter(topic => {
@@ -83,6 +154,10 @@ $(document).ready(function () {
                 });
                 $traps.append($ul);
                 $body.append($traps);
+            }
+
+            if (Array.isArray(topic.resources) && topic.resources.length > 0) {
+                $body.append(buildResourcesBlock(topic.resources, "Матеріали до теми:"));
             }
 
             const $actions = $("<div>").addClass("theory-card-actions");

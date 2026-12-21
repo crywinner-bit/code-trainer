@@ -14,7 +14,14 @@
         "Значущі типи (Value Types: struct, enum, примітиви) наслідують System.ValueType і копіюються за значенням; посилальні (Reference Types: class, array, string, delegate) розміщуються в керованій купі.",
         "CLS-сумісність вимагає уникати беззнакових типів (uint, ulong) у публічному API бібліотек, які планують викликати з інших .NET-мов."
       ],
-      "promptNotes": "CoreCLR, CTS (Common Type System), CLS (Common Language Specification), BCL (Base Class Library), C# aliases for CTS types (int vs System.Int32), value types vs reference types, managed heap vs stack."
+      "promptNotes": "CoreCLR, CTS (Common Type System), CLS (Common Language Specification), BCL (Base Class Library), C# aliases for CTS types (int vs System.Int32), value types vs reference types, managed heap vs stack.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Система типів C#",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/fundamentals/types/"
+        }
+      ]
     },
     {
       "id": "cs-lec-02-arrays-modifiers",
@@ -27,7 +34,19 @@
         "Для ступінчастого масиву [][] jagged.Length — це кількість рядків, а довжина конкретного рядка — jagged[i].Length; для foreach потрібні два вкладених цикли.",
         "protected internal — доступ у поточній збірці всім + похідним в інших збірках; private protected — лише похідним класам у поточній збірці."
       ],
-      "promptNotes": "C# arrays reference type derived from System.Array, IndexOutOfRangeException, rectangular int[,] (Length vs GetLength(0)/GetLength(1), single foreach) vs jagged int[][] (array of arrays), default access modifiers (top-level internal, members private), protected internal vs private protected."
+      "promptNotes": "C# arrays reference type derived from System.Array, IndexOutOfRangeException, rectangular int[,] (Length vs GetLength(0)/GetLength(1), single foreach) vs jagged int[][] (array of arrays), default access modifiers (top-level internal, members private), protected internal vs private protected.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Масиви",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/language-reference/builtin-types/arrays"
+        },
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Модифікатори доступу",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/programming-guide/classes-and-structs/access-modifiers"
+        }
+      ]
     },
     {
       "id": "cs-lec-02-object-structs-is-as",
@@ -41,7 +60,19 @@
         "Змінна struct без оператора new має неініціалізовані поля — звернення до неї до присвоєння полів дасть помилку компіляції.",
         "Часта упаковка (boxing) структур знищує всю вигоду в продуктивності."
       ],
-      "promptNotes": "is vs as operators, pattern matching (obj is Person p), System.Object methods (Equals, ReferenceEquals, GetHashCode, GetType cannot be overridden, ToString), ValueType.Equals vs Object.Equals, struct rules (sealed, <=16 bytes, interfaces yes, class inheritance no, new Point() vs uninitialized Point p)."
+      "promptNotes": "is vs as operators, pattern matching (obj is Person p), System.Object methods (Equals, ReferenceEquals, GetHashCode, GetType cannot be overridden, ToString), ValueType.Equals vs Object.Equals, struct rules (sealed, <=16 bytes, interfaces yes, class inheritance no, new Point() vs uninitialized Point p).",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Структури (struct)",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/language-reference/builtin-types/struct"
+        },
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Оператори is та as",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/language-reference/operators/type-testing-and-cast"
+        }
+      ]
     },
     {
       "id": "cs-lec-03-properties-indexers",
@@ -54,7 +85,19 @@
         "Властивість тільки для читання записується лаконічно без get і return: public int X => x;",
         "Звичайна властивість може бути static, але оголошувати static індексатор (static this[...]) синтаксично заборонено."
       ],
-      "promptNotes": "C# encapsulation, properties get/set and value keyword, PascalCase property naming, expression-bodied members (=>), restricted accessor visibility, read-only property (=>), auto-implemented properties backing field, static properties vs forbidden static indexers, indexer syntax this[int index]."
+      "promptNotes": "C# encapsulation, properties get/set and value keyword, PascalCase property naming, expression-bodied members (=>), restricted accessor visibility, read-only property (=>), auto-implemented properties backing field, static properties vs forbidden static indexers, indexer syntax this[int index].",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Властивості",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/programming-guide/classes-and-structs/properties"
+        },
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Індексатори",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/programming-guide/indexers/"
+        }
+      ]
     },
     {
       "id": "cs-lec-04-params-ref-in-out",
@@ -68,7 +111,14 @@
         "in передає великі структури без копіювання лише для читання; для посилального типу in забороняє перепризначати саме посилання, але НЕ захищає його внутрішні поля від змін.",
         "Зміни елементів тимчасового масиву, створеного для params, не впливають на окремі передані змінні."
       ],
-      "promptNotes": "Passing value vs reference types by value, ref (must init before call), out (must assign inside method before read, inline out var), in (readonly ref for large structs, ref type fields still mutable), params temporary array."
+      "promptNotes": "Passing value vs reference types by value, ref (must init before call), out (must assign inside method before read, inline out var), in (readonly ref for large structs, ref type fields still mutable), params temporary array.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Параметри ref, in, out, params",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/language-reference/keywords/method-parameters"
+        }
+      ]
     },
     {
       "id": "cs-lec-04-const-readonly-static",
@@ -82,7 +132,19 @@
         "Зайва ініціалізація поля (int i = 9), якщо конструктор усе одно його перезаписує, дублює присвоєння в MSIL кожного конструктора.",
         "Порожній або непотрібний статичний конструктор прибирає оптимізаційний прапорець beforefieldinit у MSIL."
       ],
-      "promptNotes": "const vs readonly (compile-time vs runtime, implicitly static, versioning problem, local variables), default field zero-initialization and MSIL overhead of redundant field initializers, static members (no this), static constructor rules and MSIL beforefieldinit flag."
+      "promptNotes": "const vs readonly (compile-time vs runtime, implicitly static, versioning problem, local variables), default field zero-initialization and MSIL overhead of redundant field initializers, static members (no this), static constructor rules and MSIL beforefieldinit flag.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): readonly",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/language-reference/keywords/readonly"
+        },
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Статичні конструктори",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/programming-guide/classes-and-structs/static-constructors"
+        }
+      ]
     },
     {
       "id": "cs-lec-05-inheritance-strings",
@@ -96,7 +158,19 @@
         "Ланцюжок конструкторів через : this(...) та : base(...) завжди спершу виконує викликаний/базовий конструктор, а вже потім тіло поточного.",
         "Рядок не можна змінити за індексом (str[0] = 'A' — помилка), а однакові рядкові літерали посилаються на один об'єкт у пулі інтернування (String.IsInterned / String.Intern); verbatim-рядки @\"...\" вимикають escape-послідовності."
       ],
-      "promptNotes": "sealed class, sealed override, abstract class/methods/properties, this(...) and base(...) constructor chaining, virtual/override polymorphism vs new method hiding, String immutability, sealed String, StringBuilder, string interning (Intern/IsInterned), verbatim strings (@)."
+      "promptNotes": "sealed class, sealed override, abstract class/methods/properties, this(...) and base(...) constructor chaining, virtual/override polymorphism vs new method hiding, String immutability, sealed String, StringBuilder, string interning (Intern/IsInterned), verbatim strings (@).",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Поліморфізм",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/fundamentals/object-oriented/polymorphism"
+        },
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Рядки та StringBuilder",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/programming-guide/strings/"
+        }
+      ]
     },
     {
       "id": "cs-lec-06-operators-extensions",
@@ -110,7 +184,19 @@
         "explicit operator вимагає явного приведення типу (int)obj, інакше буде помилка компіляції; implicit викликається автоматично.",
         "Методи розширення оголошуються лише в неузагальненому статичному класі з модифікатором this перед першим параметром; власний метод класу завжди має пріоритет над методом розширення."
       ],
-      "promptNotes": "C# operator overloading rules (public static, no ref/out, no =, symmetric pairs ==/!=, </>, <=/>=, single ++ signature for prefix/postfix, MSIL op_ names), implicit vs explicit conversion operators, extension methods (non-generic static class, static method, this first parameter, lookup priority)."
+      "promptNotes": "C# operator overloading rules (public static, no ref/out, no =, symmetric pairs ==/!=, </>, <=/>=, single ++ signature for prefix/postfix, MSIL op_ names), implicit vs explicit conversion operators, extension methods (non-generic static class, static method, this first parameter, lookup priority).",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Перевантаження операторів",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/language-reference/operators/operator-overloading"
+        },
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Методи розширення",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/programming-guide/classes-and-structs/extension-methods"
+        }
+      ]
     },
     {
       "id": "cs-lec-07-enums-generics",
@@ -124,7 +210,19 @@
         "Узагальнений клас створює окремий набір статичних полів для кожного конкретного типу-параметра: Point<int>.Count і Point<string>.Count — це різні змінні.",
         "Пряма арифметика (a + b) над типом T не компілюється без обмежень; обхід через (dynamic) переносить перевірку помилок у runtime (кидає виняток на недопустимих операціях, як-от віднімання string)."
       ],
-      "promptNotes": "enum value type derived from System.Enum, underlying integer types, explicit cast to/from int, invalid cast value allowed, Enum.GetValues/GetName/GetNames, extension methods for enum, generic classes/methods, default keyword, separate static fields per closed generic type, dynamic arithmetic runtime exception."
+      "promptNotes": "enum value type derived from System.Enum, underlying integer types, explicit cast to/from int, invalid cast value allowed, Enum.GetValues/GetName/GetNames, extension methods for enum, generic classes/methods, default keyword, separate static fields per closed generic type, dynamic arithmetic runtime exception.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Перерахування (enum)",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/language-reference/builtin-types/enum"
+        },
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Узагальнення (Generics)",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/fundamentals/types/generics"
+        }
+      ]
     },
     {
       "id": "cs-lec-08-interfaces",
@@ -138,7 +236,19 @@
         "Узагальнені IComparable<T> і IComparer<T> кращі за неузагальнені, бо уникають приведення object і boxing.",
         "Члени при явній реалізації інтерфейсу (void IMy1.F1()) неявно private — викликати їх можна лише через змінну або приведення до типу інтерфейсу."
       ],
-      "promptNotes": "C# interfaces (no instance fields, default implementations, base class must come before interfaces in declaration), Array.Sort requiring IComparable/IComparable<T> (CompareTo returns <0, 0, >0), IComparer<T> for multi-field sorting, explicit interface implementation (implicitly private, invoked via interface cast)."
+      "promptNotes": "C# interfaces (no instance fields, default implementations, base class must come before interfaces in declaration), Array.Sort requiring IComparable/IComparable<T> (CompareTo returns <0, 0, >0), IComparer<T> for multi-field sorting, explicit interface implementation (implicitly private, invoked via interface cast).",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Інтерфейси",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/fundamentals/types/interfaces"
+        },
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Явна реалізація інтерфейсів",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/programming-guide/interfaces/explicit-interface-implementation"
+        }
+      ]
     },
     {
       "id": "cs-lec-09-exceptions",
@@ -152,7 +262,14 @@
         "Голий catch { } без параметрів є застарілим і не рекомендований.",
         "Виклик Environment.Exit(0) усередині try або catch перериває процес миттєво — блок finally у цьому разі НЕ виконується."
       ],
-      "promptNotes": "System.Exception hierarchy, catch order (derived before base), deprecated bare catch, StackTrace, rethrowing with throw; vs wrapping with InnerException, finally guarantees vs Environment.Exit(0), exception filters catch(...) when (...), custom Exception classes calling base(message)."
+      "promptNotes": "System.Exception hierarchy, catch order (derived before base), deprecated bare catch, StackTrace, rethrowing with throw; vs wrapping with InnerException, finally guarantees vs Environment.Exit(0), exception filters catch(...) when (...), custom Exception classes calling base(message).",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Винятки в C#",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/fundamentals/exceptions/"
+        }
+      ]
     },
     {
       "id": "cs-lec-10-gc-finalization-disposable",
@@ -166,7 +283,19 @@
         "У MSIL конструкція using розгортається в try/finally з автоматичним викликом Dispose() і працює лише з типами, що реалізують IDisposable.",
         "Об'єкти в LOH (>= 85 000 байт) за замовчуванням не ущільнюються через високу вартість копіювання; у POH дозволені лише примітивні масиви/структури без посилальних полів."
       ],
-      "promptNotes": "GC generations (Gen 0, 1, 2), SOH, LOH (>=85000 bytes, Gen 2, LargeObjectHeapCompactionMode), POH (pinned objects avoiding fragmentation), FOH (frozen immutable objects like string literals in .NET 8), finalizer (~Class) non-deterministic vs IDisposable deterministic, GC.SuppressFinalize(this), using compiles to try/finally in MSIL."
+      "promptNotes": "GC generations (Gen 0, 1, 2), SOH, LOH (>=85000 bytes, Gen 2, LargeObjectHeapCompactionMode), POH (pinned objects avoiding fragmentation), FOH (frozen immutable objects like string literals in .NET 8), finalizer (~Class) non-deterministic vs IDisposable deterministic, GC.SuppressFinalize(this), using compiles to try/finally in MSIL.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Основи GC",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/standard/garbage-collection/fundamentals"
+        },
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Реалізація IDisposable",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/standard/garbage-collection/implementing-dispose"
+        }
+      ]
     },
     {
       "id": "cs-lec-11-nongeneric-collections",
@@ -180,7 +309,14 @@
         "Для посилальних типів у ArrayList відбувається швидкий upcasting/downcasting, а не boxing.",
         "Hashtable вважається застарілою — замість неї використовуйте узагальнений Dictionary<TKey, TValue>."
       ],
-      "promptNotes": "System.Collections (ArrayList, Hashtable deprecated, SortedList, Stack LIFO Peek/Pop), boxing (value to heap object copy) and unboxing (InvalidCastException on wrong target type), upcasting vs downcasting for classes, IEnumerable/IEnumerator for foreach, Count vs Capacity."
+      "promptNotes": "System.Collections (ArrayList, Hashtable deprecated, SortedList, Stack LIFO Peek/Pop), boxing (value to heap object copy) and unboxing (InvalidCastException on wrong target type), upcasting vs downcasting for classes, IEnumerable/IEnumerator for foreach, Count vs Capacity.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Boxing та Unboxing",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/programming-guide/types/boxing-and-unboxing"
+        }
+      ]
     },
     {
       "id": "cs-lec-12-generic-collections-hashset",
@@ -194,7 +330,19 @@
         "У where T : struct ЗАБОРОНЕНО дописувати new() (бо структури завжди мають конструктор за замовчуванням), а new() завжди ставиться останнім у списку обмежень.",
         "JIT створює окремий машинний код для кожного value-типу в generics, тоді як reference-типи розділяють спільну реалізацію."
       ],
-      "promptNotes": "System.Collections.Generic (List<T>, LinkedList<T>, Dictionary, HashSet<T>, SortedSet<T>), JIT specialization for value vs reference types, HashSet buckets & entries and hash collisions, Equals + GetHashCode 3 rules (no mutable fields, Equals consistency, HashCode.Combine), generic constraints where T: class/struct/new()/BaseClass/IInterface (no struct+new(), new() must be last)."
+      "promptNotes": "System.Collections.Generic (List<T>, LinkedList<T>, Dictionary, HashSet<T>, SortedSet<T>), JIT specialization for value vs reference types, HashSet buckets & entries and hash collisions, Equals + GetHashCode 3 rules (no mutable fields, Equals consistency, HashCode.Combine), generic constraints where T: class/struct/new()/BaseClass/IInterface (no struct+new(), new() must be last).",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Колекції в .NET",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/standard/collections/"
+        },
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Обмеження where",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/programming-guide/generics/constraints-on-type-parameters"
+        }
+      ]
     },
     {
       "id": "cs-lec-13-delegates-lambdas-events",
@@ -208,7 +356,19 @@
         "Action повертає void; Func<..., TResult> має тип результату ОСТАННІМ; Predicate<T> повертає bool; Comparison<T> приймає два T і повертає int.",
         "Контраваріантність (in T) дозволяє передавати делегат базового типу туди, де очікується похідний; коваріантність (out T) працює лише для повертаємого значення; зовнішня змінна в лямбді стає захопленою (closure)."
       ],
-      "promptNotes": "Delegates (sealed MulticastDelegate, Invoke, multicast += last return wins, NullReferenceException on null delegate -> ?.Invoke), generic delegates covariance (out) & contravariance (in), closures, lambda expressions (=>) over legacy anonymous methods, Action/Func/Predicate/Comparison with Array.Find/List.FindAll/List.Sort, events."
+      "promptNotes": "Delegates (sealed MulticastDelegate, Invoke, multicast += last return wins, NullReferenceException on null delegate -> ?.Invoke), generic delegates covariance (out) & contravariance (in), closures, lambda expressions (=>) over legacy anonymous methods, Action/Func/Predicate/Comparison with Array.Find/List.FindAll/List.Sort, events.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Делегати",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/programming-guide/delegates/"
+        },
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Лямбда-вирази",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/language-reference/operators/lambda-expressions"
+        }
+      ]
     },
     {
       "id": "cs-lec-14-serialization",
@@ -222,7 +382,19 @@
         "Для перехоплення подій до/після серіалізації в System.Text.Json реалізують інтерфейси IJsonOnSerializing / IJsonOnSerialized / IJsonOnDeserializing / IJsonOnDeserialized (атрибути [OnSerializing] у XmlSerializer не працюють).",
         "Невідповідність форматера або пошкоджений потік при десеріалізації викликає виняток (SerializationException / JsonException)."
       ],
-      "promptNotes": "Serialization/deserialization (JSON, XML, binary Protobuf/MessagePack), XmlSerializer requirements (public class, parameterless ctor, public props with public get/set), System.Text.Json.JsonSerializer (public properties only by default, [JsonInclude], JsonSerializerOptions IncludeFields = true), IJsonOnSerializing/IJsonOnDeserialized callbacks."
+      "promptNotes": "Serialization/deserialization (JSON, XML, binary Protobuf/MessagePack), XmlSerializer requirements (public class, parameterless ctor, public props with public get/set), System.Text.Json.JsonSerializer (public properties only by default, [JsonInclude], JsonSerializerOptions IncludeFields = true), IJsonOnSerializing/IJsonOnDeserialized callbacks.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): System.Text.Json",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/standard/serialization/system-text-json/overview"
+        },
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): XML-серіалізація",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/standard/serialization/introducing-xml-serialization"
+        }
+      ]
     },
     {
       "id": "cs-lec-15-patterns-solid-grasp",
@@ -236,7 +408,14 @@
         "Ознака порушення LSP (Лісков) — перевірка конкретного типу аргументу через is/GetType у методі, що приймає базовий клас.",
         "DIP та Low Coupling: високорівнева бізнес-логіка не створює низькорівневі залежності через new, а залежить від абстракції (інтерфейсу) через Dependency Injection."
       ],
-      "promptNotes": "GoF design patterns (Creational: Factory Method, Abstract Factory, Singleton 3 rules; Structural: Adapter, Decorator, Facade, Proxy; Behavioral: Strategy, Observer, Command), SOLID (SRP, OCP, LSP, ISP, DIP), GRASP (Low Coupling via DI & interfaces, High Cohesion vs God Class)."
+      "promptNotes": "GoF design patterns (Creational: Factory Method, Abstract Factory, Singleton 3 rules; Structural: Adapter, Decorator, Facade, Proxy; Behavioral: Strategy, Observer, Command), SOLID (SRP, OCP, LSP, ISP, DIP), GRASP (Low Coupling via DI & interfaces, High Cohesion vs God Class).",
+      "resources": [
+        {
+          "type": "book",
+          "title": "Refactoring.Guru (укр): Патерни на C#",
+          "url": "https://refactoring.guru/uk/design-patterns/csharp"
+        }
+      ]
     },
     {
       "id": "cs-bonus-linq-async-records",
@@ -249,7 +428,19 @@
         "Для перевірки наявності елементів у LINQ використовуйте Any(), а не Count() > 0; матеріалізуйте запит через ToList(), якщо обходите його кілька разів.",
         "record автоматично порівнюється за значенням і підтримує неруйнівне копіювання через with."
       ],
-      "promptNotes": "Modern C# LINQ deferred execution vs ToList, Any() vs Count() > 0, async Task vs async void, .Result/.Wait() deadlock on UI SynchronizationContext, sealed record value equality."
+      "promptNotes": "Modern C# LINQ deferred execution vs ToList, Any() vs Count() > 0, async Task vs async void, .Result/.Wait() deadlock on UI SynchronizationContext, sealed record value equality.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): LINQ",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/linq/"
+        },
+        {
+          "type": "doc",
+          "title": "Microsoft Learn (укр): Асинхронність async/await",
+          "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/asynchronous-programming/"
+        }
+      ]
     }
   ],
   "flashcards": [
@@ -522,6 +713,33 @@
       "backTitle": "Використовуйте await у async Task і Any() замість Count() > 0",
       "backCode": "var text = await client.GetStringAsync(url);\nif (items.Any(x => x > 0)) { ... }",
       "explanation": ".Result блокує UI-потік і викликає deadlock, а Any() зупиняється на першому елементі замість повного проходу."
+    }
+  ],
+  "resources": [
+    {
+      "type": "pdf",
+      "title": "Конспект C# за 15 лекціями (PDF)",
+      "url": "csharp-notes.pdf"
+    },
+    {
+      "type": "doc",
+      "title": "Офіційна документація C# — Microsoft Learn (укр)",
+      "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/"
+    },
+    {
+      "type": "book",
+      "title": "Повний підручник C# на Metanit (рос)",
+      "url": "https://metanit.com/sharp/tutorial/"
+    },
+    {
+      "type": "book",
+      "title": "Refactoring.Guru: Патерни на C# (укр)",
+      "url": "https://refactoring.guru/uk/design-patterns/csharp"
+    },
+    {
+      "type": "doc",
+      "title": "Microsoft Learn (укр): Конвенції стилю C#",
+      "url": "https://learn.microsoft.com/uk-ua/dotnet/csharp/fundamentals/coding-style/coding-conventions"
     }
   ]
 }

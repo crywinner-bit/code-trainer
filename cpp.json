@@ -14,7 +14,19 @@
         "C-style cast (Type)x може непомітно виконати reinterpret_cast або зняти const; використовуйте static_cast, const_cast чи dynamic_cast за призначенням.",
         "auto відкидає верхньорівневі const і посилання (&), тому для посилань пишіть const auto&."
       ],
-      "promptNotes": "C++ uniform brace initialization preventing narrowing conversions, uninitialized local variables UB, auto type deduction dropping top-level const and reference, static_cast vs dynamic_cast vs const_cast vs reinterpret_cast vs C-style cast."
+      "promptNotes": "C++ uniform brace initialization preventing narrowing conversions, uninitialized local variables UB, auto type deduction dropping top-level const and reference, static_cast vs dynamic_cast vs const_cast vs reinterpret_cast vs C-style cast.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "cppreference: List initialization ({})",
+          "url": "https://en.cppreference.com/w/cpp/language/list_initialization"
+        },
+        {
+          "type": "doc",
+          "title": "cppreference: static_cast",
+          "url": "https://en.cppreference.com/w/cpp/language/static_cast"
+        }
+      ]
     },
     {
       "id": "cpp-02-pointers-refs-memory",
@@ -27,7 +39,19 @@
         "Ніколи не повертайте посилання або вказівник на локальну змінну зі стеку — після виходу з функції вона знищується (dangling reference).",
         "new[] завжди вимагає delete[], а не delete (але в сучасному C++ замість них використовують std::vector)."
       ],
-      "promptNotes": "References vs pointers, nullptr vs NULL/0 overload ambiguity, stack vs heap allocation lifetime, dangling pointers and references to local variables, new[]/delete[] mismatch vs std::vector."
+      "promptNotes": "References vs pointers, nullptr vs NULL/0 overload ambiguity, stack vs heap allocation lifetime, dangling pointers and references to local variables, new[]/delete[] mismatch vs std::vector.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "cppreference: Вказівники",
+          "url": "https://en.cppreference.com/w/cpp/language/pointer"
+        },
+        {
+          "type": "doc",
+          "title": "cppreference: Посилання",
+          "url": "https://en.cppreference.com/w/cpp/language/reference"
+        }
+      ]
     },
     {
       "id": "cpp-03-const-constexpr-stringview",
@@ -40,7 +64,19 @@
         "std::string_view не володіє буфером і не гарантує нуль-термінатор '\\0' у кінці — не повертайте string_view на тимчасовий std::string.",
         "constexpr гарантує можливість обчислення на етапі компіляції, тоді як const означає лише «незмінне після ініціалізації»."
       ],
-      "promptNotes": "const-correctness, const member functions, const vs constexpr, pass by value vs const T&, std::string_view non-owning view dangling pitfall and no null-termination guarantee."
+      "promptNotes": "const-correctness, const member functions, const vs constexpr, pass by value vs const T&, std::string_view non-owning view dangling pitfall and no null-termination guarantee.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "cppreference: std::string_view",
+          "url": "https://en.cppreference.com/w/cpp/string/basic_string_view"
+        },
+        {
+          "type": "doc",
+          "title": "cppreference: constexpr",
+          "url": "https://en.cppreference.com/w/cpp/language/constexpr"
+        }
+      ]
     },
     {
       "id": "cpp-04-raii-smart-pointers",
@@ -53,7 +89,19 @@
         "Створення двох незалежних std::shared_ptr з одного сирого вказівника створює два блоки лічильника і викликає double free.",
         "Взаємні std::shared_ptr утворюють циклічне посилання (витік пам'яті) — розривайте цикл через std::weak_ptr і перевіряйте через lock()."
       ],
-      "promptNotes": "RAII idiom, std::unique_ptr with std::make_unique, std::shared_ptr reference counting overhead and control block, std::weak_ptr breaking cyclic references via lock(), never owning raw new/delete, double free from raw pointer."
+      "promptNotes": "RAII idiom, std::unique_ptr with std::make_unique, std::shared_ptr reference counting overhead and control block, std::weak_ptr breaking cyclic references via lock(), never owning raw new/delete, double free from raw pointer.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "cppreference: Ідіома RAII",
+          "url": "https://en.cppreference.com/w/cpp/language/raii"
+        },
+        {
+          "type": "doc",
+          "title": "cppreference: std::unique_ptr",
+          "url": "https://en.cppreference.com/w/cpp/memory/unique_ptr"
+        }
+      ]
     },
     {
       "id": "cpp-05-constructors-rule-of-zero",
@@ -66,7 +114,19 @@
         "Без explicit конструктор із 1 аргументом дозволяє несподівані неявні перетворення типів.",
         "Rule of Five: якщо оголосили власний деструктор (навіть порожній), компілятор не згенерує операції переміщення — визначайте або видаляйте (= delete) усі п'ять спеціальних методів."
       ],
-      "promptNotes": "Member initializer list vs assignment in constructor body, initialization order follows declaration order, explicit single-argument constructors preventing implicit conversions, Rule of Zero, Rule of Three/Five, = default and = delete."
+      "promptNotes": "Member initializer list vs assignment in constructor body, initialization order follows declaration order, explicit single-argument constructors preventing implicit conversions, Rule of Zero, Rule of Three/Five, = default and = delete.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "cppreference: Rule of 0 / 3 / 5",
+          "url": "https://en.cppreference.com/w/cpp/language/rule_of_three"
+        },
+        {
+          "type": "doc",
+          "title": "cppreference: explicit",
+          "url": "https://en.cppreference.com/w/cpp/language/explicit"
+        }
+      ]
     },
     {
       "id": "cpp-06-move-semantics-nrvo",
@@ -79,7 +139,19 @@
         "Переміщення з const-об'єкта мовчки деградує до копіювання (бо const T&& не прив'язується до T&&).",
         "Якщо конструктор переміщення не позначено noexcept, std::vector при розширенні вимушено копіюватиме елементи для strong exception guarantee."
       ],
-      "promptNotes": "Move semantics, lvalue vs rvalue references (T&&), std::move is just a cast, return std::move inhibits NRVO/copy elision, moving from const object silently copies, noexcept move constructor for std::vector growth, moved-from valid but unspecified state."
+      "promptNotes": "Move semantics, lvalue vs rvalue references (T&&), std::move is just a cast, return std::move inhibits NRVO/copy elision, moving from const object silently copies, noexcept move constructor for std::vector growth, moved-from valid but unspecified state.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "cppreference: std::move",
+          "url": "https://en.cppreference.com/w/cpp/utility/move"
+        },
+        {
+          "type": "doc",
+          "title": "cppreference: Copy elision / NRVO",
+          "url": "https://en.cppreference.com/w/cpp/language/copy_elision"
+        }
+      ]
     },
     {
       "id": "cpp-07-oop-virtual-slicing",
@@ -92,7 +164,19 @@
         "Передача похідного об'єкта за значенням у параметр типу Base зрізає поля й таблицю віртуальних методів похідного класу (object slicing).",
         "Не викликайте віртуальні функції з конструктора або деструктора — під час їх роботи об'єкт ще/вже має тип поточного класу, а не похідного."
       ],
-      "promptNotes": "Virtual destructor in polymorphic base classes, override and final specifiers, object slicing when passing/storing derived by value, never call virtual functions in constructors or destructors, vtable dispatch."
+      "promptNotes": "Virtual destructor in polymorphic base classes, override and final specifiers, object slicing when passing/storing derived by value, never call virtual functions in constructors or destructors, vtable dispatch.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "cppreference: virtual",
+          "url": "https://en.cppreference.com/w/cpp/language/virtual"
+        },
+        {
+          "type": "doc",
+          "title": "cppreference: override",
+          "url": "https://en.cppreference.com/w/cpp/language/override"
+        }
+      ]
     },
     {
       "id": "cpp-08-operators-friend",
@@ -105,7 +189,14 @@
         "Оператор виводу << завжди перевантажується як зовнішня (friend) функція, бо лівим операндом є std::ostream&.",
         "При ручному перевантаженні operator= захищайтеся від самоприсвоєння (a = a) або використовуйте ідіому Copy-and-Swap."
       ],
-      "promptNotes": "Operator overloading in C++, member += vs non-member symmetric +, prefix ++ vs postfix ++(int), friend ostream operator<<, self-assignment safety and Copy-and-Swap idiom, C++20 defaulted operator<=>."
+      "promptNotes": "Operator overloading in C++, member += vs non-member symmetric +, prefix ++ vs postfix ++(int), friend ostream operator<<, self-assignment safety and Copy-and-Swap idiom, C++20 defaulted operator<=>.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "cppreference: Перевантаження операторів",
+          "url": "https://en.cppreference.com/w/cpp/language/operators"
+        }
+      ]
     },
     {
       "id": "cpp-09-templates-concepts",
@@ -118,7 +209,19 @@
         "Виклик max(1, 2.5) не скомпілюється для template<typename T> T max(T, T), бо компілятор не робить неявних перетворень при виведенні одного типу T.",
         "C++20 concepts дають короткі зрозумілі помилки компіляції замість багатосторінкових повідомлень SFINAE."
       ],
-      "promptNotes": "C++ function and class templates, header-only definition requirement (linker errors), template argument deduction no implicit conversions, typename for dependent types, C++20 concepts and requires clauses."
+      "promptNotes": "C++ function and class templates, header-only definition requirement (linker errors), template argument deduction no implicit conversions, typename for dependent types, C++20 concepts and requires clauses.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "cppreference: Шаблони (Templates)",
+          "url": "https://en.cppreference.com/w/cpp/language/templates"
+        },
+        {
+          "type": "doc",
+          "title": "cppreference: C++20 Concepts",
+          "url": "https://en.cppreference.com/w/cpp/language/constraints"
+        }
+      ]
     },
     {
       "id": "cpp-10-stl-containers",
@@ -131,7 +234,19 @@
         "std::list має O(1) вставку в середину, але на практиці майже завжди повільніший за std::vector через cache misses.",
         "emplace_back конструює елемент на місці без зайвого тимчасового об'єкта."
       ],
-      "promptNotes": "STL containers (std::vector default for cache locality, reserve, emplace_back, std::array, std::deque, std::map vs std::unordered_map), map::operator[] accidental insertion trap vs find()/contains(), Big-O complexity."
+      "promptNotes": "STL containers (std::vector default for cache locality, reserve, emplace_back, std::array, std::deque, std::map vs std::unordered_map), map::operator[] accidental insertion trap vs find()/contains(), Big-O complexity.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "cppreference: std::vector",
+          "url": "https://en.cppreference.com/w/cpp/container/vector"
+        },
+        {
+          "type": "doc",
+          "title": "cppreference: std::unordered_map",
+          "url": "https://en.cppreference.com/w/cpp/container/unordered_map"
+        }
+      ]
     },
     {
       "id": "cpp-11-iterators-algorithms",
@@ -144,7 +259,19 @@
         "push_back у std::vector при перевищенні capacity перевиділяє буфер і інвалідує ВСІ старі ітератори та посилання на елементи.",
         "for (auto item : vec) копіює кожен елемент; для читання завжди пишіть for (const auto& item : vec)."
       ],
-      "promptNotes": "Iterator invalidation in std::vector on push_back and erase, erase-remove idiom vs C++20 std::erase_if, range-based for const auto& avoiding copies, standard algorithms (std::find, std::sort, std::transform, std::any_of)."
+      "promptNotes": "Iterator invalidation in std::vector on push_back and erase, erase-remove idiom vs C++20 std::erase_if, range-based for const auto& avoiding copies, standard algorithms (std::find, std::sort, std::transform, std::any_of).",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "cppreference: <algorithm>",
+          "url": "https://en.cppreference.com/w/cpp/algorithm"
+        },
+        {
+          "type": "doc",
+          "title": "cppreference: Ітератори",
+          "url": "https://en.cppreference.com/w/cpp/iterator"
+        }
+      ]
     },
     {
       "id": "cpp-12-lambdas-closures",
@@ -157,7 +284,14 @@
         "За замовчуванням operator() лямбди є const — щоб змінювати захоплені за значенням змінні, додайте ключове слово mutable.",
         "У методі класу [=] захоплює вказівник this (не копію полів!); у C++17 для копії об'єкта використовують [*this]."
       ],
-      "promptNotes": "C++ lambda expressions, explicit captures vs [&] dangling reference UB, mutable lambdas, init-capture [x = expr], [=] captures this pointer by value (dangling if object destroyed) vs [*this], auto vs std::function overhead."
+      "promptNotes": "C++ lambda expressions, explicit captures vs [&] dangling reference UB, mutable lambdas, init-capture [x = expr], [=] captures this pointer by value (dangling if object destroyed) vs [*this], auto vs std::function overhead.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "cppreference: Лямбда-вирази",
+          "url": "https://en.cppreference.com/w/cpp/language/lambda"
+        }
+      ]
     },
     {
       "id": "cpp-13-exceptions-noexcept",
@@ -170,7 +304,19 @@
         "throw e; кидає копію базового типу, а порожній throw; перекидає оригінальний поліморфний виняток.",
         "Якщо виняток вилетить із функції з noexcept (зокрема з деструктора), C++ негайно викличе std::terminate()."
       ],
-      "promptNotes": "Throw by value catch by const reference avoiding slicing, rethrow with bare throw; vs throw e;, destructors implicitly noexcept, throwing from noexcept calls std::terminate, basic/strong/nothrow exception safety guarantees."
+      "promptNotes": "Throw by value catch by const reference avoiding slicing, rethrow with bare throw; vs throw e;, destructors implicitly noexcept, throwing from noexcept calls std::terminate, basic/strong/nothrow exception safety guarantees.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "cppreference: Винятки",
+          "url": "https://en.cppreference.com/w/cpp/language/exceptions"
+        },
+        {
+          "type": "doc",
+          "title": "cppreference: noexcept",
+          "url": "https://en.cppreference.com/w/cpp/language/noexcept_spec"
+        }
+      ]
     },
     {
       "id": "cpp-14-modern-utilities",
@@ -183,7 +329,19 @@
         "std::span не володіє пам'яттю (як і string_view), але дозволяє єдиній функції приймати і std::vector, і std::array, і сирий масив.",
         "Для std::variant використовуйте std::visit або std::get_if замість сліпого std::get (який кидає std::bad_variant_access)."
       ],
-      "promptNotes": "C++17/20 vocabulary types: std::optional (*opt UB vs value()/value_or()), std::variant + std::visit, C++20 std::span replacing (T*, size_t), structured bindings auto& [k, v], if-with-initializer."
+      "promptNotes": "C++17/20 vocabulary types: std::optional (*opt UB vs value()/value_or()), std::variant + std::visit, C++20 std::span replacing (T*, size_t), structured bindings auto& [k, v], if-with-initializer.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "cppreference: std::optional",
+          "url": "https://en.cppreference.com/w/cpp/utility/optional"
+        },
+        {
+          "type": "doc",
+          "title": "cppreference: std::span",
+          "url": "https://en.cppreference.com/w/cpp/container/span"
+        }
+      ]
     },
     {
       "id": "cpp-15-ub-sanitizers",
@@ -196,7 +354,19 @@
         "Порівняння int зі значенням size_t (unsigned) переводить від'ємний int у гігантське додатне число.",
         "AddressSanitizer (-fsanitize=address) і UBSan (-fsanitize=undefined) виявляють витоки, use-after-free і UB ще під час тестування."
       ],
-      "promptNotes": "Undefined Behavior in C++, signed integer overflow UB optimizer assumptions vs unsigned wrap-around, signed/unsigned comparison trap (int vs size_t), out-of-bounds array access vs .at(), use-after-free, AddressSanitizer and UBSan."
+      "promptNotes": "Undefined Behavior in C++, signed integer overflow UB optimizer assumptions vs unsigned wrap-around, signed/unsigned comparison trap (int vs size_t), out-of-bounds array access vs .at(), use-after-free, AddressSanitizer and UBSan.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "cppreference: Undefined Behavior",
+          "url": "https://en.cppreference.com/w/cpp/language/ub"
+        },
+        {
+          "type": "doc",
+          "title": "C++ Core Guidelines",
+          "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines"
+        }
+      ]
     }
   ],
   "flashcards": [
@@ -433,6 +603,33 @@
       "backTitle": "Викличте items.reserve(10000) перед циклом",
       "backCode": "std::vector<Item> items;\nitems.reserve(10000);\nfor (int i = 0; i < 10000; ++i) items.emplace_back(i);",
       "explanation": "reserve() виділяє пам'ять один раз без зміни size(), усуваючи багаторазові копіювання буфера."
+    }
+  ],
+  "resources": [
+    {
+      "type": "pdf",
+      "title": "Конспект C++ (PDF)",
+      "url": "cpp-notes.pdf"
+    },
+    {
+      "type": "book",
+      "title": "Повний підручник C++ на Metanit (рос)",
+      "url": "https://metanit.com/cpp/tutorial/"
+    },
+    {
+      "type": "book",
+      "title": "LearnCpp.com — сучасний підручник C++",
+      "url": "https://www.learncpp.com/"
+    },
+    {
+      "type": "doc",
+      "title": "cppreference — довідник стандарту C++",
+      "url": "https://en.cppreference.com/w/cpp"
+    },
+    {
+      "type": "doc",
+      "title": "C++ Core Guidelines (гарний тон)",
+      "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines"
     }
   ]
 }

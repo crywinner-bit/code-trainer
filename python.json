@@ -14,7 +14,14 @@
         "Числа, рядки і кортежі (tuple) — незмінні (immutable), але кортеж може містити всередині змінюваний список.",
         "b = a для списку створює псевдонім (aliasing), а не копію."
       ],
-      "promptNotes": "Python object reference model, mutable vs immutable types, aliasing, == (value equality) vs is (object identity), PEP 8 is None / is not None, small int caching pitfall."
+      "promptNotes": "Python object reference model, mutable vs immutable types, aliasing, == (value equality) vs is (object identity), PEP 8 is None / is not None, small int caching pitfall.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Python Docs (укр): Вступ та типи",
+          "url": "https://docs.python.org/uk/3/tutorial/introduction.html"
+        }
+      ]
     },
     {
       "id": "py-02-lists-slicing-copying",
@@ -27,7 +34,19 @@
         "Не змінюйте список (remove/pop) під час прямої ітерації for x in items — будуйте новий список через comprehension.",
         "Пошук x in list працює за O(N), а x in set — за O(1)."
       ],
-      "promptNotes": "Python lists, slicing, [[0]*3]*3 shared reference bug vs list comprehension, shallow copy (.copy()/[:]) vs copy.deepcopy(), mutating list during iteration pitfall, O(1) set membership vs O(N) list."
+      "promptNotes": "Python lists, slicing, [[0]*3]*3 shared reference bug vs list comprehension, shallow copy (.copy()/[:]) vs copy.deepcopy(), mutating list during iteration pitfall, O(1) set membership vs O(N) list.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Python Docs (укр): Структури даних",
+          "url": "https://docs.python.org/uk/3/tutorial/datastructures.html"
+        },
+        {
+          "type": "doc",
+          "title": "Python Docs (укр): Модуль copy",
+          "url": "https://docs.python.org/uk/3/library/copy.html"
+        }
+      ]
     },
     {
       "id": "py-03-functions-defaults-scope",
@@ -40,7 +59,14 @@
         "У замиканнях у циклі [lambda: i for i in range(3)] усі лямбди посилаються на кінцеве значення i (2) — фіксуйте значення через lambda i=i: i.",
         "Уникайте перезапису вбудованих імен (list, dict, id, str, sum) локальними змінними."
       ],
-      "promptNotes": "Mutable default argument bug (def f(x=[])), LEGB scope resolution, UnboundLocalError, late binding closures in loops, *args/**kwargs, keyword-only arguments (*), avoiding shadowing built-ins."
+      "promptNotes": "Mutable default argument bug (def f(x=[])), LEGB scope resolution, UnboundLocalError, late binding closures in loops, *args/**kwargs, keyword-only arguments (*), avoiding shadowing built-ins.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Python Docs (укр): Функції та аргументи",
+          "url": "https://docs.python.org/uk/3/tutorial/controlflow.html"
+        }
+      ]
     },
     {
       "id": "py-04-pythonic-loops",
@@ -53,7 +79,14 @@
         "Обмін змінних у Python записується без тимчасової змінної: a, b = b, a.",
         "Для перевірки порожності колекції за PEP 8 пишіть if not items:, а не if len(items) == 0:."
       ],
-      "promptNotes": "Pythonic loops without range(len()), enumerate(start=1), zip(strict=True), sequence unpacking (a, *mid, b), any()/all(), PEP 8 truthiness check (if not items:)."
+      "promptNotes": "Pythonic loops without range(len()), enumerate(start=1), zip(strict=True), sequence unpacking (a, *mid, b), any()/all(), PEP 8 truthiness check (if not items:).",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Python Docs (укр): Вбудовані функції (enumerate, zip)",
+          "url": "https://docs.python.org/uk/3/library/functions.html"
+        }
+      ]
     },
     {
       "id": "py-05-comprehensions-generators",
@@ -66,7 +99,14 @@
         "Уникайте вкладених comprehensions глибше 2 рівнів — звичайний цикл у такому разі значно читабельніший.",
         "Не використовуйте list comprehension лише заради побічних ефектів (наприклад, [print(x) for x in items]) — це створює марний список із None."
       ],
-      "promptNotes": "List/dict/set comprehensions vs generator expressions, yield lazy evaluation O(1) memory, single-use exhausted generators, avoiding comprehensions for side effects or deep nesting."
+      "promptNotes": "List/dict/set comprehensions vs generator expressions, yield lazy evaluation O(1) memory, single-use exhausted generators, avoiding comprehensions for side effects or deep nesting.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Python Docs (укр): Генератори та ітератори",
+          "url": "https://docs.python.org/uk/3/tutorial/classes.html"
+        }
+      ]
     },
     {
       "id": "py-06-dicts-sets-collections",
@@ -79,7 +119,14 @@
         "list.pop(0) працює за O(N), бо зсуває всі елементи; для черги FIFO використовуйте collections.deque.popleft() за O(1).",
         "Об'єднання словників у Python 3.9+ записується лаконічно: merged = defaults | overrides."
       ],
-      "promptNotes": "Python dict insertion order, dict.get(), collections.Counter, defaultdict, deque O(1) popleft vs list.pop(0) O(N), hashable keys requirement, Python 3.9 dict merge operator |."
+      "promptNotes": "Python dict insertion order, dict.get(), collections.Counter, defaultdict, deque O(1) popleft vs list.pop(0) O(N), hashable keys requirement, Python 3.9 dict merge operator |.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Python Docs (укр): Модуль collections",
+          "url": "https://docs.python.org/uk/3/library/collections.html"
+        }
+      ]
     },
     {
       "id": "py-07-strings-fstrings",
@@ -91,7 +138,14 @@
         "Конкатенація рядків у циклі через += створює квадратичну кількість проміжних об'єктів; str.join() працює за лінійний час O(N).",
         "Не плутайте strip(\"abc\") із видаленням префікса: strip видаляє НАБІР символів з країв — для точного префікса/суфікса у Python 3.9+ є removeprefix() і removesuffix()."
       ],
-      "promptNotes": "Python immutable strings, f-strings (and f'{x=}' debug syntax) over % or .format(), str.join() O(N) vs += in loop, str.strip(chars) set pitfall vs removeprefix()/removesuffix()."
+      "promptNotes": "Python immutable strings, f-strings (and f'{x=}' debug syntax) over % or .format(), str.join() O(N) vs += in loop, str.strip(chars) set pitfall vs removeprefix()/removesuffix().",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Python Docs (укр): Форматування та f-рядки",
+          "url": "https://docs.python.org/uk/3/tutorial/inputoutput.html"
+        }
+      ]
     },
     {
       "id": "py-08-context-managers-pathlib",
@@ -103,7 +157,19 @@
         "Завжди явно вказуйте encoding=\"utf-8\" при читанні/записі текстових файлів, бо на Windows системне кодування за замовчуванням може бути не UTF-8 (cp1251).",
         "Власні контекстні менеджери найпростіше писати через декоратор @contextlib.contextmanager з try/yield/finally."
       ],
-      "promptNotes": "with statement context manager (__enter__/__exit__), explicit encoding='utf-8' on Windows, pathlib.Path replacing os.path string concatenation, contextlib.contextmanager."
+      "promptNotes": "with statement context manager (__enter__/__exit__), explicit encoding='utf-8' on Windows, pathlib.Path replacing os.path string concatenation, contextlib.contextmanager.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Python Docs (укр): Модуль pathlib",
+          "url": "https://docs.python.org/uk/3/library/pathlib.html"
+        },
+        {
+          "type": "doc",
+          "title": "Python Docs (укр): contextlib",
+          "url": "https://docs.python.org/uk/3/library/contextlib.html"
+        }
+      ]
     },
     {
       "id": "py-09-exceptions-eafp",
@@ -116,7 +182,14 @@
         "У блоці try тримайте лише той рядок, який реально може кинути очікуваний виняток, а залежну логіку виносьте в else.",
         "Для перекидання винятку зі збереженням першопричини використовуйте raise CustomError(\"...\") from err."
       ],
-      "promptNotes": "EAFP vs LBYL, never use bare except: (catches KeyboardInterrupt/SystemExit), catch specific exceptions (ValueError/KeyError), try/except/else/finally, exception chaining raise ... from err."
+      "promptNotes": "EAFP vs LBYL, never use bare except: (catches KeyboardInterrupt/SystemExit), catch specific exceptions (ValueError/KeyError), try/except/else/finally, exception chaining raise ... from err.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Python Docs (укр): Помилки та винятки",
+          "url": "https://docs.python.org/uk/3/tutorial/errors.html"
+        }
+      ]
     },
     {
       "id": "py-10-oop-properties-dunder",
@@ -129,7 +202,14 @@
         "Якщо перевизначено __eq__ без __hash__, Python автоматично встановлює __hash__ = None (об'єкт стає нехешованим).",
         "Одне підкреслення _attr означає «внутрішній за домовленістю», а подвійне __attr вмикає name mangling (_Class__attr)."
       ],
-      "promptNotes": "Pythonic OOP, @property over getters/setters, class attributes vs instance attributes mutable shared state bug, __repr__ vs __str__, __eq__ sets __hash__ = None, _protected vs __name_mangling."
+      "promptNotes": "Pythonic OOP, @property over getters/setters, class attributes vs instance attributes mutable shared state bug, __repr__ vs __str__, __eq__ sets __hash__ = None, _protected vs __name_mangling.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Python Docs (укр): Класи в Python",
+          "url": "https://docs.python.org/uk/3/tutorial/classes.html"
+        }
+      ]
     },
     {
       "id": "py-11-inheritance-super-composition",
@@ -142,7 +222,14 @@
         "У множинному наслідуванні (diamond problem) прямий виклик Base.__init__ запускає ініціалізатор спільного предка двічі, а super() — рівно один раз.",
         "Структурну типізацію (duck typing) у сучасних анотаціях описують через typing.Protocol."
       ],
-      "promptNotes": "super() vs direct Base.__init__ call, MRO C3 linearization diamond problem, isinstance() vs type(x) == T, composition over inheritance, duck typing and typing.Protocol."
+      "promptNotes": "super() vs direct Base.__init__ call, MRO C3 linearization diamond problem, isinstance() vs type(x) == T, composition over inheritance, duck typing and typing.Protocol.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Python Docs (укр): Наслідування та super()",
+          "url": "https://docs.python.org/uk/3/tutorial/classes.html"
+        }
+      ]
     },
     {
       "id": "py-12-dataclasses-typing",
@@ -155,7 +242,19 @@
         "Type hints у Python НЕ перевіряються під час виконання — для перевірки запускайте mypy або pyright.",
         "Параметр slots=True (Python 3.10+) у @dataclass економить пам'ять і пришвидшує доступ до атрибутів."
       ],
-      "promptNotes": "@dataclass (frozen=True, slots=True), field(default_factory=list) for mutable defaults, Python 3.10+ PEP 585/604 type hints (list[int], str | None), type hints not enforced at runtime (mypy/pyright), Enum."
+      "promptNotes": "@dataclass (frozen=True, slots=True), field(default_factory=list) for mutable defaults, Python 3.10+ PEP 585/604 type hints (list[int], str | None), type hints not enforced at runtime (mypy/pyright), Enum.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Python Docs (укр): Модуль dataclasses",
+          "url": "https://docs.python.org/uk/3/library/dataclasses.html"
+        },
+        {
+          "type": "doc",
+          "title": "Python Docs (укр): Модуль typing",
+          "url": "https://docs.python.org/uk/3/library/typing.html"
+        }
+      ]
     },
     {
       "id": "py-13-decorators-functools",
@@ -168,7 +267,14 @@
         "Для мемоїзації чистих функцій не пишіть власний кеш-словник — використовуйте вбудований @functools.lru_cache або @functools.cache.",
         "Кешування методів через @lru_cache на екземплярі тримає посилання на self і може заважати збирачу сміття."
       ],
-      "promptNotes": "Python decorators, @functools.wraps preserving __name__ and __doc__, *args/**kwargs forwarding, @functools.cache / @lru_cache memoization."
+      "promptNotes": "Python decorators, @functools.wraps preserving __name__ and __doc__, *args/**kwargs forwarding, @functools.cache / @lru_cache memoization.",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Python Docs (укр): Модуль functools",
+          "url": "https://docs.python.org/uk/3/library/functools.html"
+        }
+      ]
     },
     {
       "id": "py-14-modules-testing-pep8",
@@ -181,7 +287,19 @@
         "Без if __name__ == \"__main__\": імпорт вашого файлу в pytest або інший скрипт запустить побічні ефекти й I/O.",
         "Не використовуйте assert для валідації вхідних даних у продакшн-коді: запуск із python -O повністю вимикає всі assert."
       ],
-      "promptNotes": "if __name__ == '__main__': guard, avoiding wildcard import *, PEP 8 naming (snake_case, CapWords, UPPER_SNAKE_CASE), pytest unit testing, assert disabled under python -O (use raise ValueError)."
+      "promptNotes": "if __name__ == '__main__': guard, avoiding wildcard import *, PEP 8 naming (snake_case, CapWords, UPPER_SNAKE_CASE), pytest unit testing, assert disabled under python -O (use raise ValueError).",
+      "resources": [
+        {
+          "type": "doc",
+          "title": "Python Docs (укр): Модулі",
+          "url": "https://docs.python.org/uk/3/tutorial/modules.html"
+        },
+        {
+          "type": "doc",
+          "title": "PEP 8 — Стандарт стилю",
+          "url": "https://peps.python.org/pep-0008/"
+        }
+      ]
     }
   ],
   "flashcards": [
@@ -409,6 +527,33 @@
       "backTitle": "Список змінюваний (unhashable) — використовуйте незмінний кортеж (1, 2)",
       "backCode": "cache[(1, 2)] = \"ok\"",
       "explanation": "Ключ словника повинен мати незмінний хеш протягом усього життя в хеш-таблиці."
+    }
+  ],
+  "resources": [
+    {
+      "type": "pdf",
+      "title": "Конспект Python (PDF)",
+      "url": "python-notes.pdf"
+    },
+    {
+      "type": "doc",
+      "title": "Офіційний підручник Python 3 (укр)",
+      "url": "https://docs.python.org/uk/3/tutorial/"
+    },
+    {
+      "type": "doc",
+      "title": "Стандартна бібліотека Python 3 (укр)",
+      "url": "https://docs.python.org/uk/3/library/"
+    },
+    {
+      "type": "book",
+      "title": "Підручник Python на Metanit (рос)",
+      "url": "https://metanit.com/python/tutorial/"
+    },
+    {
+      "type": "doc",
+      "title": "PEP 8 — Стандарт стилю коду",
+      "url": "https://peps.python.org/pep-0008/"
     }
   ]
 }
