@@ -346,7 +346,28 @@ html.dark-theme .week-count,
 html.dark-theme .breakdown-row { color: #94a3b8; }
 html.dark-theme .week-bar-wrap { background: #1e293b; }
 html.dark-theme .week-day { color: #cbd5e1; }
+.resources-box { width: 100%; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; text-align: left; }
+.resources-title { font-size: 0.86rem; font-weight: 800; color: #334155; }
+.resources-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.resource-chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 10px; background: #ffffff; border: 1px solid #cbd5e1; color: #1d4ed8; font-size: 0.84rem; font-weight: 700; text-decoration: none; cursor: pointer; transition: all 0.2s ease; }
+.resource-chip:hover { border-color: #3b82f6; background: #eff6ff; transform: translateY(-1px); }
+.resource-chip.pdf-chip { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+.resource-chip.pdf-chip:hover { background: #d1fae5; border-color: #10b981; }
+.video-resource-wrap { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.resource-chip-group { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.resource-ext-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9px; background: #e2e8f0; color: #334155; text-decoration: none; font-weight: 800; font-size: 0.9rem; }
+.resource-ext-btn:hover { background: #3b82f6; color: #ffffff; }
+.video-embed-box { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; border: 1px solid #cbd5e1; background: #000000; }
+.video-embed-box iframe { width: 100%; height: 100%; border: none; }
 
+html.dark-theme .resources-box { background: #0f172a; border-color: #334155; }
+html.dark-theme .resources-title { color: #e2e8f0; }
+html.dark-theme .resource-chip { background: #1e293b; border-color: #334155; color: #93c5fd; }
+html.dark-theme .resource-chip:hover { border-color: #3b82f6; background: #172554; }
+html.dark-theme .resource-chip.pdf-chip { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+html.dark-theme .resource-chip.pdf-chip:hover { background: rgba(16, 185, 129, 0.25); }
+html.dark-theme .resource-ext-btn { background: #334155; color: #e2e8f0; }
+html.dark-theme .video-embed-box { border-color: #334155; }
 @media (max-width: 640px) {
     body { padding: 8px 6px 20px 6px; }
     .app-container { padding: 14px 12px; gap: 11px; border-radius: 18px; }
