@@ -19,7 +19,7 @@ window.CodeDataStore = (function () {
             return cache.get(langId);
         }
 
-       const response = await fetch(langId + ".json?v=2");
+       const response = await fetch(langId + ".json?v=5");
         if (!response.ok) {
             throw new Error("Не вдалося завантажити " + langId + ".json (" + response.status + ")");
         }
